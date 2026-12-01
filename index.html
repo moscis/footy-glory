@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Footy Glory · Multijugador Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f3f5f8; color: #1e293b; }
+    .card-panel { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .ovr-badge { transition: all 0.25s ease; }
+    .ovr-gray { background: #64748b; color: #fff; }
+    .ovr-green { background: #16a34a; color: #fff; }
+    .ovr-blue { background: #2563eb; color: #fff; }
+    .ovr-purple { background: #7c3aed; color: #fff; }
+    .ovr-gold { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #fff; box-shadow: 0 2px 10px rgba(245,158,11,0.35); }
+    .badge-user { background: #0f172a; color: #ffffff; border-radius: 999px; padding: 1px 8px; font-weight: 900; display: inline-block; }
+    .badge-friend { background: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd; border-radius: 999px; padding: 0px 7px; font-weight: 800; display: inline-block; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP BAR: SALA MULTIJUGADOR -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">⚽</span>
+          <span class="font-black tracking-tight text-slate-900 text-lg">FOOTY GLORY</span>
+          <button id="header-room-badge" onclick="copyRoomCode()" title="Clic para copiar código de sala" class="hidden text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 hover:bg-amber-200 transition cursor-pointer">
+            Sala #---- 📋
+          </button>
+        </div>
+        <span id="header-year-badge" class="hidden text-xs font-bold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700">Temporada 2026</span>
+      </div>
+
+      <div id="room-players-bar" class="hidden flex-wrap items-center gap-2"></div>
+
+      <div class="flex items-center gap-2">
+        <span id="host-badge" class="hidden text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">👑 Anfitrión</span>
+        <button id="btn-host-reset" onclick="hostResetRoom()" class="hidden text-xs font-semibold text-slate-400 hover:text-rose-600 px-2 py-1 rounded transition">
+          Reiniciar sala
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- PANTALLA 0: CREAR O UNIRSE A SALA -->
+  <main id="screen-lobby" class="flex-1 flex items-center justify-center p-4">
+    <div class="card-panel max-w-md w-full p-7">
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-slate-900 text-white text-2xl mb-3">⚽</div>
+        <h1 class="text-2xl font-black text-slate-900">Footy Glory Online</h1>
+        <p class="text-sm text-slate-500 mt-1">Simulador de carrera multijugador en tiempo real.</p>
+      </div>
+
+      <div id="lobby-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+      <div class="space-y-4">
+        <button onclick="createOnlineRoom()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3.5 rounded-xl text-sm transition shadow-sm">
+          👑 Crear nueva sala (Soy Anfitrión)
+        </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-xs font-bold uppercase text-slate-400">o únete con código</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="input-room-code" type="text" maxlength="6" placeholder="Código (ej. K8P2)" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-black uppercase tracking-widest focus:outline-none focus:border-slate-900" />
+          <button onclick="joinOnlineRoom()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">
+            Entrar ➔
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PANTALLA 1: IDENTIDAD Y ESTILO DE JUEGO -->
+  <main id="screen-setup-1" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="card-panel max-w-lg w-full p-7">
+      <div class="text-center mb-6">
+        <span id="setup-room-pill" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Sala #----</span>
+        <h1 class="text-2xl font-black text-slate-900 mt-3">Define tu futbolista</h1>
+        <p class="text-sm text-slate-500 mt-1">Tu techo de potencial, edad inicial y curva de progresión son secretos y varían en cada partida.</p>
+      </div>
+
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Nombre / Apellido</label>
+            <input id="input-name" type="text" maxlength="16" placeholder="Ej. Lamine, Torres..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Selección Nacional</label>
+            <select id="input-country" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold bg-white focus:outline-none focus:border-slate-900">
+              <option value="ES">🇪🇸 España</option>
+              <option value="FR">🇫🇷 Francia</option>
+              <option value="AR">🇦🇷 Argentina</option>
+              <option value="BR">🇧🇷 Brasil</option>
+              <option value="EN">🏴󠁧󠁢󠁥󠁮󠁧󠁿 Inglaterra</option>
+              <option value="DE">🇩🇪 Alemania</option>
+              <option value="PT">🇵🇹 Portugal</option>
+              <option value="IT">🇮🇹 Italia</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Estilo de juego</label>
+          <div class="grid grid-cols-2 gap-2.5" id="style-selector">
+            <button type="button" data-style="Killer" onclick="selectStyle('Killer')" class="style-btn border-2 border-slate-900 bg-slate-900 text-white rounded-xl p-3 text-left transition">
+              <div class="font-black text-sm">🎯 Killer</div>
+              <div class="text-[11px] opacity-80 leading-tight mt-0.5">Rematador letal. Máximo goleador y candidato a Bota de Oro.</div>
+            </button>
+            <button type="button" data-style="Regateador" onclick="selectStyle('Regateador')" class="style-btn border-2 border-slate-200 bg-white text-slate-800 rounded-xl p-3 text-left hover:border-slate-400 transition">
+              <div class="font-black text-sm">⚡ Regateador</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Desequilibrio puro. Goles, asistencias y mucha fama mediática.</div>
+            </button>
+            <button type="button" data-style="Asociativo" onclick="selectStyle('Asociativo')" class="style-btn border-2 border-slate-200 bg-white text-slate-800 rounded-xl p-3 text-left hover:border-slate-400 transition">
+              <div class="font-black text-sm">🧠 Asociativo</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Cerebro del equipo. Asistencias y mejora el rendimiento colectivo.</div>
+            </button>
+            <button type="button" data-style="Todocampista" onclick="selectStyle('Todocampista')" class="style-btn border-2 border-slate-200 bg-white text-slate-800 rounded-xl p-3 text-left hover:border-slate-400 transition">
+              <div class="font-black text-sm">🔋 Todocampista</div>
+              <div class="text-[11px] text-slate-500 leading-tight mt-0.5">Llegador incansable. Muy regular y resistente a lesiones.</div>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="goToContractStep()" class="w-full mt-2 bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-sm transition shadow-sm">
+          Ver caminos iniciales ➔
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- PANTALLA 2: ELECCIÓN DE PRIMER CONTRATO -->
+  <main id="screen-setup-2" class="hidden flex-1 flex items-center justify-center p-4">
+    <div class="card-panel max-w-2xl w-full p-7">
+      <div class="mb-5">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Primer paso profesional</span>
+        <h2 class="text-2xl font-black text-slate-900 mt-2">Elige dónde arrancas tu carrera</h2>
+        <p class="text-sm text-slate-500 mt-1">Fíjate en la tendencia del proyecto y en si su sistema táctico encaja con tu estilo de juego.</p>
+      </div>
+      <div id="initial-offers-list" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- PANTALLA 3: TABLERO PRINCIPAL -->
+  <main id="screen-game" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-3.5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+
+    <!-- COLUMNA 1: FICHA DE JUGADOR + RÉCORDS -->
+    <section class="lg:col-span-3 space-y-3.5">
+      <div id="player-card" class="card-panel overflow-hidden border-t-4" style="border-top-color: #0f172a;">
+        <div class="p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 id="ui-name" class="text-xl font-black text-slate-900 tracking-tight uppercase leading-none">JUGADOR</h2>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                <span id="ui-flag" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">🇪🇸 ESP</span>
+                <span id="ui-style" class="text-xs font-bold px-2 py-0.5 rounded bg-slate-900 text-white">🎯 Killer</span>
+                <span id="ui-form" class="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">🔥 En forma</span>
+              </div>
+            </div>
+            <div id="ui-ovr-box" class="ovr-badge ovr-gray rounded-xl px-3 py-2 text-center min-w-[62px]">
+              <div id="ui-ovr" class="text-2xl font-black leading-none">60</div>
+              <div class="text-[10px] font-bold uppercase tracking-wider opacity-90 mt-0.5">OVR</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-100">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">Edad</div>
+              <div id="ui-age" class="text-lg font-black text-slate-800">17</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">Estatus</div>
+              <div id="ui-fame" class="text-sm font-black text-slate-700 mt-0.5">PROMESA</div>
+            </div>
+          </div>
+
+          <div class="mt-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <div id="ui-club-crest"></div>
+                <div>
+                  <div id="ui-club-name" class="text-sm font-bold text-slate-900 leading-tight">Club</div>
+                  <div id="ui-club-role" class="text-[11px] font-medium text-slate-500">Titular</div>
+                </div>
+              </div>
+              <div id="ui-club-stars" class="text-xs text-amber-500 font-bold">★★★☆☆</div>
+            </div>
+            <div id="ui-club-chem" class="mt-2 pt-1.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]"></div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1 text-center mt-4 pt-3 border-t border-slate-100">
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">PJ</div>
+              <div id="stat-apps" class="text-base font-black text-slate-800">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">GOLES</div>
+              <div id="stat-goals" class="text-base font-black text-slate-800">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">ASIST.</div>
+              <div id="stat-assists" class="text-base font-black text-slate-800">0</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">TÍTULOS</div>
+              <div id="stat-trophies" class="text-base font-black text-amber-600">0</div>
+            </div>
+          </div>
+
+          <div id="ui-trophy-case" class="mt-3 pt-3 border-t border-slate-100 text-center text-xs text-slate-400 font-medium">
+            🏆 VITRINA VACÍA
+          </div>
+        </div>
+      </div>
+
+      <div class="card-panel p-4">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-black uppercase tracking-wider text-slate-500">🥇 Balones de Oro · Partida</span>
+        </div>
+        <div id="ui-records-list" class="space-y-1.5 text-xs">
+          <div class="text-slate-400 text-center py-2">Aún no se ha entregado ninguno.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA 2: DECISIÓN / MERCADO / ACCIÓN -->
+    <section class="lg:col-span-3 space-y-3">
+      <div id="action-panel" class="card-panel p-4"></div>
+    </section>
+
+    <!-- COLUMNA 3: FEED CRONOLÓGICO DE TEMPORADAS -->
+    <section class="lg:col-span-3">
+      <div id="timeline-feed" class="space-y-3 max-h-[calc(100vh-88px)] overflow-y-auto custom-scroll pr-1">
+        <div class="card-panel p-5 text-center text-sm text-slate-400">
+          Tu historia comienza ahora. Cuando todos estén listos se simulará la temporada.
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUMNA 4: CLASIFICACIONES, CHAMPIONS Y BALÓN DE ORO -->
+    <section class="lg:col-span-3">
+      <div class="card-panel p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 id="right-panel-year" class="font-black text-slate-900 text-base">Temporada 2026</h3>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl mb-3">
+          <button id="tab-bdo" onclick="switchRightTab('bdo')" class="py-1.5 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm transition">
+            🥇 Balón Oro
+          </button>
+          <button id="tab-league" onclick="switchRightTab('league')" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-500 hover:text-slate-800 transition">
+            🛡️ Tu Liga
+          </button>
+          <button id="tab-champions" onclick="switchRightTab('champions')" class="py-1.5 text-[11px] font-bold rounded-lg text-slate-500 hover:text-slate-800 transition">
+            🏆 Champions
+          </button>
+        </div>
+
+        <div id="view-bdo">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Top Mundial · G / A / Títulos</div>
+          <div id="bdo-ranking-list" class="space-y-1.5 text-xs">
+            <div class="text-slate-400 text-center py-6">Se revelará al terminar la primera temporada.</div>
+          </div>
+          <div id="bdo-user-rank-footer" class="mt-3 pt-2.5 border-t border-slate-100 text-xs font-bold text-slate-600 flex justify-between">
+            <span>Tu posición mundial:</span>
+            <span id="ui-user-bdo-pos">—</span>
+          </div>
+        </div>
+
+        <div id="view-league" class="hidden">
+          <div id="league-name-header" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Clasificación</div>
+          <div id="league-table-list" class="space-y-1 text-xs">
+            <div class="text-slate-400 text-center py-6">Aún no se ha disputado la jornada final.</div>
+          </div>
+        </div>
+
+        <div id="view-champions" class="hidden">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Rondas Finales · Champions</div>
+          <div id="champions-bracket-list" class="space-y-2 text-xs">
+            <div class="text-slate-400 text-center py-6">Se disputará esta temporada.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL FINAL: RANKING DE LEYENDAS DE LA SALA -->
+  <div id="modal-legends" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="card-panel max-w-4xl w-full p-6 md:p-8 max-h-[90vh] overflow-y-auto">
+      <div class="text-center mb-6">
+        <span id="modal-room-tag" class="text-xs font-black uppercase tracking-widest text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">Fin de Carrera</span>
+        <h2 class="text-3xl font-black text-slate-900 mt-2">Salón de la Fama del Grupo</h2>
+        <p class="text-sm text-slate-500 mt-1">Clasificación definitiva ordenada por Puntos de Leyenda acumulados en toda vuestra trayectoria.</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead>
+            <tr class="border-b-2 border-slate-200 text-[11px] font-black uppercase text-slate-400">
+              <th class="py-2.5 px-2">Pos</th>
+              <th class="py-2.5 px-2">Jugador</th>
+              <th class="py-2.5 px-2 text-center">PJ</th>
+              <th class="py-2.5 px-2 text-center">Goles</th>
+              <th class="py-2.5 px-2 text-center">Asist.</th>
+              <th class="py-2.5 px-2 text-center">🥇 BdO</th>
+              <th class="py-2.5 px-2 text-center">🌍 Sel.</th>
+              <th class="py-2.5 px-2 text-center">🏆 Champ.</th>
+              <th class="py-2.5 px-2 text-center">🛡️ Ligas</th>
+              <th class="py-2.5 px-2 text-center">👟 Bota</th>
+              <th class="py-2.5 px-2 text-right">Puntos</th>
+            </tr>
+          </thead>
+          <tbody id="legends-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <div class="mt-6 flex justify-center">
+        <button onclick="location.reload()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl text-sm transition">
+          🔄 Volver al inicio
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA3_4AU1PiE-NlzLJI0BFclwsINL_hjXfU",
+  authDomain: "footy-glory.firebaseapp.com",
+  databaseURL: "https://footy-glory-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "footy-glory",
+  storageBucket: "footy-glory.firebasestorage.app",
+  messagingSenderId: "163355246794",
+  appId: "1:163355246794:web:87a82954b86877acbef433"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ================= ESTILOS, TÁCTICAS Y TENDENCIAS DINÁMICAS =================
+const TACTICS = ['Posesión', 'Contraataque', 'Presión alta', 'Juego directo'];
+const TRENDS = [
+  { id: 'up', label: '▲ al alza', color: 'text-emerald-600', bonus: 1.12 },
+  { id: 'stable', label: '— proyecto estable', color: 'text-slate-500', bonus: 1.0 },
+  { id: 'down', label: '▼ en declive', color: 'text-rose-600', bonus: 0.88 }
+];
+
+const STYLE_FIT = {
+  'Killer': { good: ['Contraataque', 'Juego directo'], bad: ['Posesión'] },
+  'Regateador': { good: ['Contraataque', 'Presión alta'], bad: ['Juego directo'] },
+  'Asociativo': { good: ['Posesión', 'Presión alta'], bad: ['Juego directo'] },
+  'Todocampista': { good: ['Presión alta', 'Juego directo'], bad: ['Posesión'] }
+};
+
+function getChemistry(playerStyle, club) {
+  const fit = STYLE_FIT[playerStyle];
+  if (fit.good.includes(club.tactic)) return { status: 'good', label: `✓ encaja con tu estilo`, cls: 'text-emerald-600', mult: 1.14 };
+  if (fit.bad.includes(club.tactic)) return { status: 'bad', label: `✗ choca con tu estilo`, cls: 'text-rose-600', mult: 0.86 };
+  return { status: 'neutral', label: `• adaptable`, cls: 'text-slate-500', mult: 1.0 };
+}
+
+function rollHiddenPotential() {
+  const r = Math.random();
+  if (r < 0.30) return 87 + Math.floor(Math.random() * 3);
+  if (r < 0.75) return 90 + Math.floor(Math.random() * 4);
+  return 94 + Math.floor(Math.random() * 4);
+}
+
+// ================= BASE DE DATOS DE CLUBES =================
+const CLUBS = [
+  { id: 'castilla', name: 'RM Castilla', code: 'RMC', league: 'Segunda', country: 'ES', baseStars: 2, stars: 2, minOvr: 50, isAcademy: true, parentId: 'rma', c1: '#ffffff', c2: '#1e3a8a' },
+  { id: 'barca_b', name: 'Barça Atlètic', code: 'FCB', league: 'Segunda', country: 'ES', baseStars: 2, stars: 2, minOvr: 50, isAcademy: true, parentId: 'fcb', c1: '#1d4ed8', c2: '#b91c1c' },
+  { id: 'city_u21', name: 'Man City EDS', code: 'MCI', league: 'Segunda', country: 'EN', baseStars: 2, stars: 2, minOvr: 50, isAcademy: true, parentId: 'mci', c1: '#38bdf8', c2: '#0f172a' },
+  { id: 'bayern_ii', name: 'Bayern II', code: 'BAY', league: 'Segunda', country: 'DE', baseStars: 2, stars: 2, minOvr: 50, isAcademy: true, parentId: 'bay', c1: '#dc2626', c2: '#ffffff' },
+
+  { id: 'ncaa_ucla', name: 'UCLA Bruins (NCAA)', code: 'USA', league: 'NCAA', country: 'US', baseStars: 2, stars: 2, minOvr: 50, isCollege: true, c1: '#2563eb', c2: '#facc15' },
+
+  { id: 'racing', name: 'Racing Santander', code: 'RAC', league: 'Segunda', country: 'ES', baseStars: 1.5, stars: 1.5, minOvr: 55, c1: '#16a34a', c2: '#ffffff' },
+  { id: 'sporting', name: 'Sporting Gijón', code: 'RSG', league: 'Segunda', country: 'ES', baseStars: 1.5, stars: 1.5, minOvr: 55, c1: '#dc2626', c2: '#ffffff' },
+  { id: 'depor', name: 'RC Deportivo', code: 'DEP', league: 'Segunda', country: 'ES', baseStars: 1.5, stars: 1.5, minOvr: 55, c1: '#2563eb', c2: '#ffffff' },
+  { id: 'zaragoza', name: 'Real Zaragoza', code: 'ZAR', league: 'Segunda', country: 'ES', baseStars: 1.5, stars: 1.5, minOvr: 55, c1: '#ffffff', c2: '#2563eb' },
+  { id: 'leeds', name: 'Leeds United', code: 'LEE', league: 'Segunda', country: 'EN', baseStars: 2, stars: 2, minOvr: 58, c1: '#ffffff', c2: '#eab308' },
+
+  { id: 'rma', name: 'Real Madrid', code: 'RMA', league: 'LaLiga', country: 'ES', baseStars: 5, stars: 5, minOvr: 84, leagueWeight: 22, c1: '#ffffff', c2: '#7c3aed' },
+  { id: 'fcb', name: 'FC Barcelona', code: 'FCB', league: 'LaLiga', country: 'ES', baseStars: 5, stars: 5, minOvr: 84, leagueWeight: 22, c1: '#1d4ed8', c2: '#b91c1c' },
+  { id: 'atleti', name: 'Atlético Madrid', code: 'ATM', league: 'LaLiga', country: 'ES', baseStars: 4.5, stars: 4.5, minOvr: 80, leagueWeight: 22, c1: '#dc2626', c2: '#1e3a8a' },
+  { id: 'villarreal', name: 'Villarreal CF', code: 'VIL', league: 'LaLiga', country: 'ES', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 22, c1: '#facc15', c2: '#1e3a8a' },
+  { id: 'betis', name: 'Real Betis', code: 'BET', league: 'LaLiga', country: 'ES', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 22, c1: '#16a34a', c2: '#ffffff' },
+  { id: 'realsoc', name: 'Real Sociedad', code: 'RSO', league: 'LaLiga', country: 'ES', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 22, c1: '#2563eb', c2: '#ffffff' },
+  { id: 'athletic', name: 'Athletic Club', code: 'ATH', league: 'LaLiga', country: 'ES', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 22, c1: '#dc2626', c2: '#ffffff' },
+
+  { id: 'mci', name: 'Manchester City', code: 'MCI', league: 'Premier League', country: 'EN', baseStars: 5, stars: 5, minOvr: 84, leagueWeight: 22, c1: '#38bdf8', c2: '#ffffff' },
+  { id: 'arsenal', name: 'Arsenal FC', code: 'ARS', league: 'Premier League', country: 'EN', baseStars: 4.5, stars: 4.5, minOvr: 80, leagueWeight: 22, c1: '#dc2626', c2: '#ffffff' },
+  { id: 'liverpool', name: 'Liverpool FC', code: 'LIV', league: 'Premier League', country: 'EN', baseStars: 4.5, stars: 4.5, minOvr: 80, leagueWeight: 22, c1: '#b91c1c', c2: '#facc15' },
+  { id: 'chelsea', name: 'Chelsea FC', code: 'CHE', league: 'Premier League', country: 'EN', baseStars: 4, stars: 4, minOvr: 78, leagueWeight: 22, c1: '#1d4ed8', c2: '#ffffff' },
+  { id: 'astonvilla', name: 'Aston Villa', code: 'AVL', league: 'Premier League', country: 'EN', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 22, c1: '#7f1d1d', c2: '#38bdf8' },
+  { id: 'newcastle', name: 'Newcastle', code: 'NEW', league: 'Premier League', country: 'EN', baseStars: 3.5, stars: 3.5, minOvr: 74, leagueWeight: 22, c1: '#0f172a', c2: '#ffffff' },
+  { id: 'brighton', name: 'Brighton', code: 'BHA', league: 'Premier League', country: 'EN', baseStars: 3, stars: 3, minOvr: 71, leagueWeight: 22, c1: '#2563eb', c2: '#ffffff' },
+
+  { id: 'bay', name: 'Bayern Múnich', code: 'BAY', league: 'Bundesliga', country: 'DE', baseStars: 5, stars: 5, minOvr: 84, leagueWeight: 20, c1: '#dc2626', c2: '#ffffff' },
+  { id: 'dortmund', name: 'B. Dortmund', code: 'BVB', league: 'Bundesliga', country: 'DE', baseStars: 4, stars: 4, minOvr: 78, leagueWeight: 20, c1: '#facc15', c2: '#0f172a' },
+  { id: 'leverkusen', name: 'B. Leverkusen', code: 'B04', league: 'Bundesliga', country: 'DE', baseStars: 4, stars: 4, minOvr: 78, leagueWeight: 20, c1: '#dc2626', c2: '#0f172a' },
+  { id: 'leipzig', name: 'RB Leipzig', code: 'RBL', league: 'Bundesliga', country: 'DE', baseStars: 4, stars: 4, minOvr: 77, leagueWeight: 20, c1: '#ffffff', c2: '#dc2626' },
+  { id: 'stuttgart', name: 'VfB Stuttgart', code: 'VFB', league: 'Bundesliga', country: 'DE', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 20, c1: '#ffffff', c2: '#dc2626' },
+
+  { id: 'inter', name: 'Inter Milán', code: 'INT', league: 'Serie A', country: 'IT', baseStars: 4.5, stars: 4.5, minOvr: 80, leagueWeight: 20, c1: '#1d4ed8', c2: '#0f172a' },
+  { id: 'milan', name: 'AC Milan', code: 'ACM', league: 'Serie A', country: 'IT', baseStars: 4, stars: 4, minOvr: 78, leagueWeight: 20, c1: '#dc2626', c2: '#0f172a' },
+  { id: 'juventus', name: 'Juventus', code: 'JUV', league: 'Serie A', country: 'IT', baseStars: 4, stars: 4, minOvr: 78, leagueWeight: 20, c1: '#0f172a', c2: '#ffffff' },
+  { id: 'napoli', name: 'SSC Napoli', code: 'NAP', league: 'Serie A', country: 'IT', baseStars: 4, stars: 4, minOvr: 77, leagueWeight: 20, c1: '#0ea5e9', c2: '#ffffff' },
+  { id: 'atalanta', name: 'Atalanta', code: 'ATA', league: 'Serie A', country: 'IT', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 20, c1: '#1d4ed8', c2: '#0f172a' },
+  { id: 'roma', name: 'AS Roma', code: 'ROM', league: 'Serie A', country: 'IT', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 20, c1: '#991b1b', c2: '#f59e0b' },
+
+  { id: 'psg', name: 'Paris SG', code: 'PSG', league: 'Ligue 1', country: 'FR', baseStars: 4.5, stars: 4.5, minOvr: 83, leagueWeight: 12, c1: '#1e3a8a', c2: '#dc2626' },
+  { id: 'monaco', name: 'AS Mónaco', code: 'ASM', league: 'Ligue 1', country: 'FR', baseStars: 4, stars: 4, minOvr: 76, leagueWeight: 12, c1: '#dc2626', c2: '#ffffff' },
+  { id: 'marseille', name: 'O. Marsella', code: 'OM', league: 'Ligue 1', country: 'FR', baseStars: 3.5, stars: 3.5, minOvr: 74, leagueWeight: 12, c1: '#ffffff', c2: '#38bdf8' },
+  { id: 'lille', name: 'LOSC Lille', code: 'LIL', league: 'Ligue 1', country: 'FR', baseStars: 3.5, stars: 3.5, minOvr: 73, leagueWeight: 12, c1: '#dc2626', c2: '#1e3a8a' },
+  { id: 'lyon', name: 'Olympique Lyon', code: 'OL', league: 'Ligue 1', country: 'FR', baseStars: 3.5, stars: 3.5, minOvr: 72, leagueWeight: 12, c1: '#ffffff', c2: '#2563eb' },
+  { id: 'nice', name: 'OGC Niza', code: 'NIC', league: 'Ligue 1', country: 'FR', baseStars: 3, stars: 3, minOvr: 71, leagueWeight: 12, c1: '#dc2626', c2: '#0f172a' },
+
+  { id: 'benfica', name: 'SL Benfica', code: 'SLB', league: 'Primeira Liga', country: 'PT', baseStars: 3.5, stars: 3.5, minOvr: 72, leagueWeight: 12, c1: '#dc2626', c2: '#ffffff' },
+  { id: 'porto', name: 'FC Porto', code: 'FCP', league: 'Primeira Liga', country: 'PT', baseStars: 3.5, stars: 3.5, minOvr: 72, leagueWeight: 12, c1: '#1d4ed8', c2: '#ffffff' },
+  { id: 'sporting_pt', name: 'Sporting CP', code: 'SCP', league: 'Primeira Liga', country: 'PT', baseStars: 3.5, stars: 3.5, minOvr: 72, leagueWeight: 12, c1: '#16a34a', c2: '#ffffff' },
+  { id: 'ajax', name: 'AFC Ajax', code: 'AJX', league: 'Eredivisie', country: 'NL', baseStars: 3.5, stars: 3.5, minOvr: 71, leagueWeight: 12, c1: '#ffffff', c2: '#dc2626' },
+  { id: 'psv', name: 'PSV Eindhoven', code: 'PSV', league: 'Eredivisie', country: 'NL', baseStars: 3.5, stars: 3.5, minOvr: 71, leagueWeight: 12, c1: '#dc2626', c2: '#ffffff' },
+
+  { id: 'alhilal', name: 'Al-Hilal', code: 'HIL', league: 'Saudi Pro', country: 'SA', baseStars: 2.5, stars: 2.5, minOvr: 65, leagueWeight: 0, isRetirement: true, c1: '#2563eb', c2: '#ffffff' },
+  { id: 'alnassr', name: 'Al-Nassr', code: 'NAS', league: 'Saudi Pro', country: 'SA', baseStars: 2.5, stars: 2.5, minOvr: 65, leagueWeight: 0, isRetirement: true, c1: '#facc15', c2: '#1d4ed8' },
+  { id: 'miami', name: 'Inter Miami', code: 'MIA', league: 'MLS', country: 'US', baseStars: 2.5, stars: 2.5, minOvr: 65, leagueWeight: 0, isRetirement: true, c1: '#f472b6', c2: '#0f172a' },
+  { id: 'shanghai', name: 'Shanghai Port', code: 'SHG', league: 'Super League', country: 'CN', baseStars: 2, stars: 2, minOvr: 60, leagueWeight: 0, isRetirement: true, c1: '#dc2626', c2: '#facc15' }
+];
+
+CLUBS.forEach(c => {
+  c.tactic = TACTICS[Math.floor(Math.random() * TACTICS.length)];
+  c.trend = TRENDS[Math.floor(Math.random() * TRENDS.length)];
+});
+
+function buildClubDynamicsMap(initial = false) {
+  const map = {};
+  CLUBS.forEach(c => {
+    if (initial || Math.random() < 0.42) {
+      const tactic = TACTICS[Math.floor(Math.random() * TACTICS.length)];
+      const trend = TRENDS[Math.floor(Math.random() * TRENDS.length)];
+      let stars = c.baseStars;
+      if (!initial && !c.isAcademy && !c.isCollege && !c.isRetirement) {
+        const shift = trend.id === 'up' ? 0.5 : (trend.id === 'down' ? -0.5 : 0);
+        stars = Math.max(2.5, Math.min(5, c.baseStars + shift));
+      }
+      map[c.id] = { tactic, trendId: trend.id, stars };
+    } else {
+      map[c.id] = { tactic: c.tactic, trendId: c.trend.id, stars: c.stars };
+    }
+  });
+  return map;
+}
+
+function applyClubDynamicsMap(map) {
+  if (!map) return;
+  CLUBS.forEach(c => {
+    if (map[c.id]) {
+      c.tactic = map[c.id].tactic;
+      c.trend = TRENDS.find(t => t.id === map[c.id].trendId) || TRENDS[1];
+      c.stars = map[c.id].stars;
+    }
+  });
+}
+
+const COUNTRIES = {
+  ES: { name: 'España', flag: '🇪🇸', power: 90 },
+  FR: { name: 'Francia', flag: '🇫🇷', power: 91 },
+  AR: { name: 'Argentina', flag: '🇦🇷', power: 90 },
+  BR: { name: 'Brasil', flag: '🇧🇷', power: 89 },
+  EN: { name: 'Inglaterra', flag: '🏴󠁧󠁢󠁥󠁮󠁧󠁿', power: 89 },
+  DE: { name: 'Alemania', flag: '🇩🇪', power: 88 },
+  PT: { name: 'Portugal', flag: '🇵🇹', power: 87 },
+  IT: { name: 'Italia', flag: '🇮🇹', power: 86 }
+};
+
+const EVENT_POOL = [
+  {
+    id: 'extra_gym',
+    title: 'Doble sesión en la ciudad deportiva',
+    desc: 'El preparador físico te propone un plan intensivo de potencia fuera de horario, aunque llegas cargado de partidos.',
+    options: [
+      {
+        label: 'Forzar con el plan físico',
+        hint: 'Buscar un salto de potencia asumiendo fatiga muscular',
+        effect: () => Math.random() < 0.62
+          ? { ovr: 2, form: '🔥 En forma', tone: 'green', msg: 'Tu físico da un salto notable y llegas como un avión (+2 OVR).' }
+          : { ovr: -2, form: '🩹 Lesionado', tone: 'red', msg: 'Rotura fibrilar por sobrecarga: pierdes ritmo y media (-2 OVR).' }
+      },
+      {
+        label: 'Bajar cargas y dosificar',
+        hint: 'Priorizar el descanso y llegar fresco al tramo final',
+        effect: () => Math.random() < 0.72
+          ? { ovr: 0, form: '✅ Estable', tone: 'gray', msg: 'Mantienes el tono físico sin sobresaltos.' }
+          : { ovr: -1, form: '😐 Lento', tone: 'red', msg: 'Bajas un punto de explosividad por falta de carga (-1 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'god_mode_season',
+    title: 'Estado de gracia absoluto',
+    desc: 'Te sientes intocable en los entrenamientos y el cuerpo técnico quiere construir todo el ataque alrededor de ti.',
+    options: [
+      {
+        label: 'Asumir los galones totales del equipo',
+        hint: 'Pedir todos los balones y echarse el club a la espalda',
+        effect: () => Math.random() < 0.65
+          ? { ovr: 3, breakCap: 2, goalsBonus: 7, form: '⚡ En trance', tone: 'green', msg: '¡TEMPORADA DE LOCURA! Rompes tus propios límites (+3 OVR y +7 goles).' }
+          : { ovr: -2, form: '💥 Fundido', tone: 'red', msg: 'La presión te devora y acabas el curso mentalmente agotado (-2 OVR).' }
+      },
+      {
+        label: 'Mantener un perfil más repartido',
+        hint: 'Compartir liderazgo para no quemarte',
+        effect: () => ({ ovr: 1, form: '🔥 Muy fino', tone: 'green', msg: 'Firmas una campaña sobresaliente sin desgastarte (+1 OVR).' })
+      }
+    ]
+  },
+  {
+    id: 'training_strike',
+    title: 'Rebeldía en el mercado de verano',
+    desc: 'Un gigante europeo pregunta por ti pero tu club se niega a negociar. Tu entorno te sugiere declararte en rebeldía.',
+    options: [
+      {
+        label: 'Plantarme y dejar de entrenar hasta que me vendan',
+        hint: 'Pulso total contra la directiva y la afición',
+        effect: () => Math.random() < 0.45
+          ? { ovr: 2, fameBonus: 20, form: '🔥 Intocable', tone: 'green', msg: 'Ganas el pulso, sales por la puerta grande y disparas tu estatus (+2 OVR).' }
+          : { ovr: -3, form: '❄️ Apartado', tone: 'red', msg: 'El club no cede y te pasas media temporada entrenando solo en la grada (-3 OVR).' }
+      },
+      {
+        label: 'Agachar la cabeza y quedarme en silencio',
+        hint: 'Aceptar tu contrato y evitar una guerra abierta',
+        effect: () => Math.random() < 0.60
+          ? { ovr: 1, form: '✅ Profesional', tone: 'green', msg: 'Tu profesionalidad conquista al vestuario y subes tu nivel (+1 OVR).' }
+          : { ovr: -1, form: '😞 Desmotivado', tone: 'red', msg: 'Te cuesta recuperar la ilusión tras perder el tren (-1 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'coach_clash',
+    title: 'Cambio de libreto táctico en el vestuario',
+    desc: 'El cuerpo técnico quiere modificar el dibujo del equipo y te exige un sacrificio defensivo que limita tu ataque.',
+    options: [
+      {
+        label: 'Someterme al dibujo del míster',
+        hint: 'Adaptarte al colectivo aunque cambie tu rol en el campo',
+        effect: (p) => Math.random() < 0.58
+          ? { ovr: 1, form: '✅ Adaptado', tone: 'green', msg: 'Te ganas al míster y encuentras tu hueco en el sistema (+1 OVR).' }
+          : { ovr: -1, form: '😐 Apagado', tone: 'red', msg: 'Juegas lejos del área y pierdes impacto en el juego (-1 OVR).' }
+      },
+      {
+        label: 'Mantener mi estilo libre de siempre',
+        hint: 'Apostar por tu talento individual por encima del pizarrón',
+        effect: () => Math.random() < 0.48
+          ? { ovr: 2, form: '🔥 Imparable', tone: 'green', msg: 'Decides partidos por talento puro y te vuelves intocable (+2 OVR).' }
+          : { ovr: -2, form: '❄️ Marginado', tone: 'red', msg: 'Chocas con el entrenador y pasas meses sin continuidad (-2 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'ucl_injury_risk',
+    title: 'Infiltrarse para la eliminatoria',
+    desc: 'Sufres una microrrotura justo antes de la cita más importante del año. Los médicos desaconsejan jugar.',
+    options: [
+      {
+        label: 'Infiltrarme y saltar al césped',
+        hint: 'Arriesgar el físico para no perderte la gran noche',
+        effect: () => Math.random() < 0.38
+          ? { ovr: 2, fameBonus: 15, form: '🔥 Héroe', tone: 'green', msg: 'Partidazo histórico jugando lesionado (+2 OVR y fama).' }
+          : { ovr: -3, form: '🩹 Recaída', tone: 'red', msg: 'Te rompes del todo y te pasas cinco meses parado (-3 OVR).' }
+      },
+      {
+        label: 'Parar y ver el partido desde la grada',
+        hint: 'Hacer caso a los médicos y proteger tu físico',
+        effect: () => Math.random() < 0.65
+          ? { ovr: 0, form: '✅ Recuperado', tone: 'gray', msg: 'Vuelves limpio y sin secuelas físicas.' }
+          : { ovr: -1, form: '🪑 Suplente', tone: 'red', msg: 'Tu sustituto lo borda y te cuesta recuperar el puesto (-1 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'position_reinvention',
+    title: 'Reconversión táctica en la pizarra',
+    desc: 'El entrenador cree que si adelantas o retrasas tu zona de influencia puedes alargar y potenciar tu carrera.',
+    options: [
+      {
+        label: 'Aceptar la reconversión de puesto',
+        hint: 'Reinventar tu juego desde otra zona del campo',
+        effect: () => Math.random() < 0.55
+          ? { ovr: 2, breakCap: 1, assistsBonus: 6, form: '🧠 Maestro', tone: 'green', msg: '¡Acierto total! Descubres una nueva dimensión en tu juego (+2 OVR).' }
+          : { ovr: -2, form: '😕 Perdido', tone: 'red', msg: 'No encuentras tu sitio en la nueva posición (-2 OVR).' }
+      },
+      {
+        label: 'Seguir jugando en mi sitio natural',
+        hint: 'No tocar lo que ya sabes hacer',
+        effect: () => ({ ovr: 0, form: '✅ Fiel', tone: 'gray', msg: 'Mantienes tu rol clásico sin cambios.' })
+      }
+    ]
+  },
+  {
+    id: 'knee_surgery',
+    title: 'Molestias crónicas en la rodilla',
+    desc: 'Arrastras líquido en el menisco. Puedes pasar por quirófano ahora o aguantar con tratamiento conservador.',
+    options: [
+      {
+        label: 'Operarme ahora y limpiar la rodilla',
+        hint: 'Perder el tramo final del curso para sanar del todo',
+        effect: () => ({ ovr: -1, form: '🩹 Postoperatorio', tone: 'red', msg: 'Te pierdes los últimos meses de competición por la operación (-1 OVR).' })
+      },
+      {
+        label: 'Aguantar infiltrado hasta verano',
+        hint: 'Forzar la articulación hasta que acabe la temporada',
+        effect: () => Math.random() < 0.52
+          ? { ovr: 1, form: '🔥 Guerrero', tone: 'green', msg: 'Aguantas toda la temporada a un nivel altísimo (+1 OVR).' }
+          : { ovr: -3, form: '🏥 Quirófano', tone: 'red', msg: 'La rodilla dice basta en plena temporada (-3 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'agent_move',
+    title: 'Oferta de un superagente',
+    desc: 'Uno de los representantes más mediáticos de Europa quiere llevar tu carrera y colocarte en todas las portadas.',
+    options: [
+      {
+        label: 'Firmar con el superagente',
+        hint: 'Impulsar tu imagen pública y contratos comerciales',
+        effect: () => Math.random() < 0.52
+          ? { ovr: 1, fameBonus: 20, form: '🔥 Mediático', tone: 'green', msg: 'Tu nombre suena en toda Europa y creces en el campo (+1 OVR y fama).' }
+          : { ovr: -1, fameBonus: 15, form: '📰 Distraído', tone: 'red', msg: 'Tantos actos publicitarios te pasan factura sobre el césped (-1 OVR).' }
+      },
+      {
+        label: 'Seguir con mi entorno de siempre',
+        hint: 'Evitar el ruido mediático y centrarte en entrenar',
+        effect: () => Math.random() < 0.75
+          ? { ovr: 1, form: '✅ Centrado', tone: 'green', msg: 'Sin distracciones externas, das un paso adelante (+1 OVR).' }
+          : { ovr: 0, form: '😐 Rutina', tone: 'gray', msg: 'Temporada tranquila sin grandes picos de rendimiento.' }
+      }
+    ]
+  },
+  {
+    id: 'penalty_drama',
+    title: 'El lanzador de penaltis del equipo',
+    desc: 'El vestuario debate quién debe asumir los penaltis y faltas directas esta campaña.',
+    options: [
+      {
+        label: 'Dar un paso al frente y pedirlos',
+        hint: 'Asumir la máxima responsabilidad en los momentos calientes',
+        effect: () => Math.random() < 0.58
+          ? { ovr: 1, goalsBonus: 5, form: '🔥 Letal', tone: 'green', msg: 'Anotas casi todo desde los once metros (+1 OVR y +5 goles).' }
+          : { ovr: -2, form: '😰 Bloqueado', tone: 'red', msg: 'Fallas penaltis decisivos y te hunde la crítica (-2 OVR).' }
+      },
+      {
+        label: 'Dejar que los tire el capitán',
+        hint: 'Evitar esa presión extra y centrarte en el juego abierto',
+        effect: () => Math.random() < 0.72
+          ? { ovr: 0, form: '✅ Sólido', tone: 'gray', msg: 'Cumples en tu rol habitual sin sobresaltos.' }
+          : { ovr: -1, form: '😐 Tibio', tone: 'red', msg: 'La prensa te acusa de esconderte en los días clave (-1 OVR).' }
+      }
+    ]
+  },
+  {
+    id: 'nightlife_rumor',
+    title: 'Portada en la prensa rosa',
+    desc: 'Te cazan saliendo de fiesta tras una derrota dolorosa del equipo. El vestuario y la grada están muy enfadados.',
+    options: [
+      {
+        label: 'Pedir perdón y aceptar multa interna',
+        hint: 'Agachar la cabeza y tratar de reconducir la situación',
+        effect: () => Math.random() < 0.55
+          ? { ovr: 0, form: '✅ Comprometido', tone: 'gray', msg: 'Zanjas la polémica a base de entrenar en silencio.' }
+          : { ovr: -1, form: '🪑 Castigado', tone: 'red', msg: 'El club te deja varias jornadas en la grada (-1 OVR).' }
+      },
+      {
+        label: 'Desafiar a la prensa y seguir a lo mío',
+        hint: 'Responder únicamente cuando salgas al campo',
+        effect: () => Math.random() < 0.38
+          ? { ovr: 1, fameBonus: 15, form: '🔥 Icono', tone: 'green', msg: 'Callas bocas con exhibiciones en el césped (+1 OVR).' }
+          : { ovr: -2, form: '❄️ Desconectado', tone: 'red', msg: 'Pierdes el foco competitivo y bajas el nivel (-2 OVR).' }
+      }
+    ]
+  }
+];
+
+const AI_STARS = [
+  { name: 'K. Mbappé', country: 'FR', clubId: 'rma', ovr: 92, peakEnd: 2033 },
+  { name: 'E. Haaland', country: 'NO', clubId: 'mci', ovr: 91, peakEnd: 2034 },
+  { name: 'L. Yamal', country: 'ES', clubId: 'fcb', ovr: 89, peakEnd: 2041 },
+  { name: 'J. Bellingham', country: 'EN', clubId: 'rma', ovr: 90, peakEnd: 2036 },
+  { name: 'Vinícius Jr', country: 'BR', clubId: 'rma', ovr: 91, peakEnd: 2034 },
+  { name: 'Rodri', country: 'ES', clubId: 'mci', ovr: 90, peakEnd: 2031 },
+  { name: 'F. Wirtz', country: 'DE', clubId: 'bay', ovr: 89, peakEnd: 2037 },
+  { name: 'J. Musiala', country: 'DE', clubId: 'bay', ovr: 89, peakEnd: 2037 },
+  { name: 'B. Saka', country: 'EN', clubId: 'arsenal', ovr: 88, peakEnd: 2036 },
+  { name: 'Pedri', country: 'ES', clubId: 'fcb', ovr: 88, peakEnd: 2037 },
+  { name: 'J. Álvarez', country: 'AR', clubId: 'atleti', ovr: 87, peakEnd: 2035 },
+  { name: 'C. Palmer', country: 'EN', clubId: 'chelsea', ovr: 87, peakEnd: 2036 }
+];
+
+const REGEN_NAMES = [
+  { name: 'M. Lindqvist', country: 'SE', clubId: 'mci' },
+  { name: 'T. Belmonte', country: 'ES', clubId: 'fcb' },
+  { name: 'R. Morozov', country: 'UA', clubId: 'bay' },
+  { name: 'D. Kavasaki', country: 'JP', clubId: 'arsenal' },
+  { name: 'G. Ferretti', country: 'IT', clubId: 'inter' },
+  { name: 'L. Delacroix', country: 'FR', clubId: 'psg' },
+  { name: 'K. Mensah', country: 'GH', clubId: 'liverpool' },
+  { name: 'S. Valdés', country: 'AR', clubId: 'rma' }
+];
+
+// ================= ESTADO LOCAL Y DE SALA =================
+const MY_UID = 'u_' + Math.random().toString(36).substring(2, 10);
+let state = {
+  roomCode: null,
+  isHost: false,
+  selectedStyle: 'Killer',
+  rightTab: 'bdo',
+  usedEventIds: [],
+  forcedReleaseMsg: null,
+  lastEventOutcome: null,
+  lastGoalsBonus: 0,
+  lastAssistsBonus: 0,
+  pendingStep: 'ready',
+  currentOffers: [],
+  currentEvent: null,
+  localDraftPlayer: null,
+  lastRenderedSeasonYear: 2025,
+  roomData: null
+};
+
+function getClub(id) {
+  return CLUBS.find(c => c.id === id) || CLUBS[0];
+}
+
+function getStyleIcon(style) {
+  if (style === 'Killer') return '🎯';
+  if (style === 'Regateador') return '⚡';
+  if (style === 'Asociativo') return '🧠';
+  return '🔋';
+}
+
+function renderCrest(club, size = 26) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 36 36" class="shrink-0 drop-shadow-xs">
+    <path d="M18 2 L31 7 V18 C31 26 25 31 18 34 C11 31 5 26 5 18 V7 Z" fill="${club.c1}" stroke="#cbd5e1" stroke-width="1.5"/>
+    <path d="M18 3.5 L29.5 8 V18 C29.5 25 24 29.5 18 32.3 V3.5 Z" fill="${club.c2}" fill-opacity="0.28"/>
+    <text x="18" y="21" text-anchor="middle" font-size="9.5" font-weight="900" font-family="Inter, sans-serif" fill="${club.c1 === '#ffffff' || club.c1 === '#facc15' ? '#0f172a' : '#ffffff'}">${club.code}</text>
+  </svg>`;
+}
+
+function renderStars(stars) {
+  const full = Math.floor(stars);
+  const half = stars % 1 >= 0.5;
+  let out = '★'.repeat(full);
+  if (half) out += '½';
+  const empty = Math.max(0, 5 - Math.ceil(stars));
+  out += '<span class="text-slate-300">' + '★'.repeat(empty) + '</span>';
+  return out;
+}
+
+function getOvrClass(ovr) {
+  if (ovr >= 90) return 'ovr-gold';
+  if (ovr >= 85) return 'ovr-purple';
+  if (ovr >= 80) return 'ovr-blue';
+  if (ovr >= 70) return 'ovr-green';
+  return 'ovr-gray';
+}
+
+function getFameLabel(fame) {
+  if (fame >= 85) return 'LEYENDA MUNDIAL';
+  if (fame >= 65) return 'ESTRELLA TOP';
+  if (fame >= 40) return 'CONSAGRADO';
+  if (fame >= 20) return 'CONOCIDO';
+  return 'PROMESA';
+}
+
+function showLobbyError(msg) {
+  const el = document.getElementById('lobby-error');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+// ================= CONEXIÓN CON FIREBASE =================
+window.createOnlineRoom = async function() {
+  const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const initialDynamics = buildClubDynamicsMap(true);
+  applyClubDynamicsMap(initialDynamics);
+
+  const initialRoom = {
+    code,
+    hostUid: MY_UID,
+    year: 2026,
+    clubDynamics: initialDynamics,
+    bdoHistoryCount: {},
+    lastBdoTop: [],
+    lastChampionsSummary: null,
+    leagueChampions: {},
+    leagueTablesByLeague: {},
+    players: {}
+  };
+
+  await set(ref(db, `rooms/${code}`), initialRoom);
+  state.roomCode = code;
+  state.isHost = true;
+  enterSetupScreen(code);
+  listenToRoom(code);
+};
+
+window.joinOnlineRoom = async function() {
+  const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+  if (!code || code.length < 3) {
+    showLobbyError('Introduce un código de sala válido.');
+    return;
+  }
+  const snap = await get(ref(db, `rooms/${code}`));
+  if (!snap.exists()) {
+    showLobbyError(`No existe ninguna sala con el código "${code}".`);
+    return;
+  }
+  const data = snap.val();
+  applyClubDynamicsMap(data.clubDynamics);
+  state.roomCode = code;
+  state.isHost = (data.hostUid === MY_UID);
+  enterSetupScreen(code);
+  listenToRoom(code);
+};
+
+function enterSetupScreen(code) {
+  document.getElementById('screen-lobby').classList.add('hidden');
+  document.getElementById('screen-setup-1').classList.remove('hidden');
+  document.getElementById('setup-room-pill').textContent = `Sala #${code}`;
+  document.getElementById('header-room-badge').textContent = `Sala #${code} 📋`;
+  document.getElementById('header-room-badge').classList.remove('hidden');
+}
+
+window.copyRoomCode = function() {
+  if (!state.roomCode) return;
+  navigator.clipboard?.writeText(state.roomCode);
+  const badge = document.getElementById('header-room-badge');
+  badge.textContent = `¡Copiado! #${state.roomCode}`;
+  setTimeout(() => { badge.textContent = `Sala #${state.roomCode} 📋`; }, 1500);
+};
+
+function listenToRoom(code) {
+  onValue(ref(db, `rooms/${code}`), (snap) => {
+    if (!snap.exists()) {
+      alert('La sala ha sido reiniciada o cerrada por el anfitrión.');
+      location.reload();
+      return;
+    }
+    const prevYear = state.roomData ? state.roomData.year : 2026;
+    state.roomData = snap.val();
+    state.isHost = (state.roomData.hostUid === MY_UID);
+    applyClubDynamicsMap(state.roomData.clubDynamics);
+
+    const myPlayer = state.roomData.players ? state.roomData.players[MY_UID] : null;
+    if (!myPlayer) return;
+
+    // Si acaba de avanzar la temporada en Firebase
+    if (state.roomData.year > prevYear && state.roomData.year - 1 > state.lastRenderedSeasonYear) {
+      state.lastRenderedSeasonYear = state.roomData.year - 1;
+      appendSeasonFeedCard(myPlayer, state.roomData.year - 1);
+      prepareTurnForMe(myPlayer);
+    }
+
+    // Comprobar si todos los jugadores de la sala están retirados
+    const allPlayersList = Object.values(state.roomData.players || {});
+    if (allPlayersList.length > 0 && allPlayersList.every(pl => pl.retired)) {
+      showFinalLegendsModal();
+    }
+
+    renderAll();
+  });
+}
+
+window.hostResetRoom = async function() {
+  if (!state.isHost || !state.roomCode) return;
+  if (confirm('👑 Como anfitrión, ¿seguro que quieres cerrar la sala y reiniciar la partida para todos?')) {
+    await remove(ref(db, `rooms/${state.roomCode}`));
+  }
+};
+
+// ================= CREACIÓN DE JUGADOR =================
+window.selectStyle = function(style) {
+  state.selectedStyle = style;
+  document.querySelectorAll('.style-btn').forEach(btn => {
+    const active = btn.dataset.style === style;
+    btn.className = active
+      ? 'style-btn border-2 border-slate-900 bg-slate-900 text-white rounded-xl p-3 text-left transition'
+      : 'style-btn border-2 border-slate-200 bg-white text-slate-800 rounded-xl p-3 text-left hover:border-slate-400 transition';
+    const sub = btn.querySelectorAll('div')[1];
+    sub.className = active ? 'text-[11px] opacity-80 leading-tight mt-0.5' : 'text-[11px] text-slate-500 leading-tight mt-0.5';
+  });
+};
+
+window.goToContractStep = function() {
+  const rawName = document.getElementById('input-name').value.trim();
+  const name = rawName || 'Álex';
+  const country = document.getElementById('input-country').value;
+  const style = state.selectedStyle;
+
+  const age = 16 + Math.floor(Math.random() * 3);
+  const ovr = 58 + Math.floor(Math.random() * 6);
+  const curveRoll = Math.random();
+  const curve = curveRoll < 0.20 ? 'late' : (curveRoll < 0.40 ? 'early' : 'standard');
+  const potentialCap = rollHiddenPotential();
+
+  state.localDraftPlayer = {
+    uid: MY_UID,
+    name,
+    country,
+    style,
+    age,
+    ovr,
+    potentialCap,
+    curve,
+    latePeakTriggered: false,
+    fame: 5,
+    form: '🔥 Ilusionado',
+    clubId: null,
+    role: 'Titular',
+    academyYears: 0,
+    apps: 0,
+    goals: 0,
+    assists: 0,
+    trophies: { bdo: 0, intl: 0, ucl: 0, league: 0, goldenBoot: 0 },
+    retired: false,
+    ready: true,
+    goalsBonus: 0,
+    assistsBonus: 0,
+    lastSeasonStats: null,
+    lastSpecialNews: null
+  };
+
+  const existingPlayers = Object.values((state.roomData && state.roomData.players) || {});
+  const academy = CLUBS.filter(c => c.isAcademy).sort(() => Math.random() - 0.5)[0];
+  const segunda = CLUBS.filter(c => c.league === 'Segunda' && !c.isAcademy).sort(() => Math.random() - 0.5)[0];
+  const college = getClub('ncaa_ucla');
+  const initialChoices = [academy, segunda, college];
+
+  const container = document.getElementById('initial-offers-list');
+  container.innerHTML = initialChoices.map(c => {
+    const chem = getChemistry(style, c);
+    const friendsHere = existingPlayers.filter(pl => pl.clubId === c.id).map(pl => pl.name);
+    const friendBanner = friendsHere.length
+      ? `<div class="text-[11px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1 rounded-md mb-1.5">🤝 Compañero de sala: ${friendsHere.join(', ')} ya está en este equipo</div>`
+      : '';
+
+    let tag = '';
+    let desc = '';
+    if (c.isAcademy) {
+      const parent = getClub(c.parentId);
+      tag = `🌱 Cantera Élite ➔ Salto a ${parent.name} (5★)`;
+      desc = `Entrenamientos de alto nivel. Si alcanzas 74 OVR en 2-3 años, subes al primer equipo.`;
+    } else if (c.isCollege) {
+      tag = `🎓 Beca Universitaria EEUU · Formación mental`;
+      desc = `Dos años de desarrollo físico y táctico sin presión antes de dar el salto a Europa.`;
+    } else {
+      tag = `🔥 Titular en Segunda · Fútbol profesional ya`;
+      desc = `Compites desde el primer día en liga profesional y atraes ofertas de Primera rápido.`;
+    }
+
+    return `
+      <button onclick="signInitialClub('${c.id}')" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-slate-900 bg-white transition flex items-start gap-3.5 group">
+        ${renderCrest(c, 38)}
+        <div class="flex-1">
+          ${friendBanner}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-black text-slate-900 text-base group-hover:underline">${c.name}</div>
+            <div class="text-xs font-bold text-amber-500">${renderStars(c.stars)}</div>
+          </div>
+          <div class="text-xs font-bold text-slate-700 mt-1">${tag}</div>
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold mt-1.5">
+            <span>TENDENCIA: <span class="${c.trend.color}">${c.trend.label}</span></span>
+            <span>Sistema ${c.tactic}: <span class="${chem.cls}">${chem.label}</span></span>
+          </div>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">${desc}</p>
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  document.getElementById('screen-setup-1').classList.add('hidden');
+  document.getElementById('screen-setup-2').classList.remove('hidden');
+};
+
+window.signInitialClub = async function(clubId) {
+  const club = getClub(clubId);
+  const p = state.localDraftPlayer;
+  p.clubId = clubId;
+  p.role = club.isAcademy ? 'Promesa Filial' : (club.isCollege ? 'Becado NCAA' : 'Titular');
+  p.academyYears = (club.isAcademy || club.isCollege) ? 1 : 0;
+  p.ready = true;
+
+  await set(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), p);
+
+  document.getElementById('screen-setup-2').classList.add('hidden');
+  document.getElementById('screen-game').classList.remove('hidden');
+  document.getElementById('header-year-badge').classList.remove('hidden');
+  document.getElementById('room-players-bar').classList.remove('hidden');
+  document.getElementById('room-players-bar').classList.add('flex');
+  if (state.isHost) {
+    document.getElementById('host-badge').classList.remove('hidden');
+    document.getElementById('btn-host-reset').classList.remove('hidden');
+  }
+  state.pendingStep = 'ready';
+};
+
+// ================= TURNOS Y DECISIONES INDIVIDUALES =================
+async function prepareTurnForMe(p) {
+  state.forcedReleaseMsg = null;
+  state.lastEventOutcome = null;
+
+  if (p.retired) {
+    state.pendingStep = 'retired';
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: true });
+    return;
+  }
+
+  const year = state.roomData.year;
+  const club = getClub(p.clubId);
+
+  const kickedOutByAgeOvr = !club.isAcademy && !club.isCollege && !club.isRetirement && p.age >= 31 && p.ovr < club.minOvr;
+  const eliteTurnover = club.stars >= 4.5 && p.age >= 24 && (p.ovr < 83 || Math.random() < 0.25);
+
+  if (kickedOutByAgeOvr) {
+    state.forcedReleaseMsg = `Tras situarte en <strong>${p.ovr} OVR</strong> con ${p.age} años, <strong>${club.name}</strong> decide no renovarte. Elige un nuevo destino o cuelga las botas.`;
+    state.pendingStep = 'market';
+    state.currentOffers = generateMarketOffers(p, true);
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: false });
+    return;
+  }
+
+  if (eliteTurnover && (year - 2026) % 2 === 1) {
+    state.forcedReleaseMsg = `Reestructuración en <strong>${club.name}</strong>: la directiva cambia de rumbo y te abre la puerta de salida.`;
+    state.pendingStep = 'market';
+    state.currentOffers = generateMarketOffers(p, true);
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: false });
+    return;
+  }
+
+  if (p.age >= 39 || (p.age >= 35 && p.ovr < 68)) {
+    state.pendingStep = 'retire_forced';
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: false });
+    return;
+  }
+
+  const canGraduateAcademy = club.isAcademy && p.academyYears >= 2;
+  const canGraduateCollege = club.isCollege && p.academyYears >= 2;
+  const outgrewSegunda = !club.isAcademy && !club.isCollege && club.league === 'Segunda' && p.ovr >= 72;
+  const regularWindow = (year - 2026) > 0 && (year - 2026) % 2 === 0;
+
+  if (canGraduateAcademy || canGraduateCollege || outgrewSegunda || regularWindow) {
+    state.pendingStep = 'market';
+    state.currentOffers = generateMarketOffers(p, false);
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: false });
+    return;
+  }
+
+  const availableEvents = EVENT_POOL.filter(e => !state.usedEventIds.includes(e.id));
+  if (availableEvents.length > 0 && Math.random() < 0.68) {
+    const ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
+    state.usedEventIds.push(ev.id);
+    state.currentEvent = ev;
+    state.pendingStep = 'event';
+    await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: false });
+    return;
+  }
+
+  state.pendingStep = 'ready';
+  await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), { ready: true });
+}
+
+function generateMarketOffers(p, wasReleased) {
+  const currentClub = getClub(p.clubId);
+  const offers = [];
+
+  if (currentClub.isAcademy && p.academyYears >= 2) {
+    const parent = getClub(currentClub.parentId);
+    if (p.ovr >= 74) {
+      offers.push({
+        club: parent,
+        role: 'Primer Equipo (Rotación)',
+        tag: '🎓 Ascenso al primer equipo',
+        desc: `Has superado los 74 OVR en el filial. Das el salto definitivo al primer equipo de ${parent.name}.`
+      });
+    } else if (currentClub.isAcademy && p.academyYears === 2) {
+      offers.push({
+        club: currentClub,
+        role: 'Capitán del Filial (1 año más)',
+        tag: '⏳ Prórroga en cantera',
+        desc: `Aún estás en ${p.ovr} OVR (necesitas 74). El club te ofrece un tercer año en el filial.`
+      });
+    }
+  }
+
+  if (currentClub.isCollege && p.academyYears >= 2) {
+    const jumpClub = CLUBS.filter(c => c.stars >= 3 && c.stars <= 3.5 && !c.isRetirement).sort(() => Math.random() - 0.5)[0];
+    offers.push({
+      club: jumpClub,
+      role: 'Fichaje Revelación',
+      tag: '🎓 Salto desde EEUU a Europa',
+      desc: `Terminas tu etapa universitaria con ${p.ovr} OVR y aterrizas en Primera División.`
+    });
+  }
+
+  if (!wasReleased && !currentClub.isAcademy && !currentClub.isCollege && !currentClub.isRetirement && p.ovr >= currentClub.minOvr) {
+    offers.push({
+      club: currentClub,
+      role: p.ovr >= 85 ? 'Estrella Franquicia' : 'Titular',
+      tag: '✍️ Renovación de contrato',
+      desc: `Continuidad en ${currentClub.name}. El club te mantiene como pieza clave.`
+    });
+  }
+
+  let pool = CLUBS.filter(c => !c.isAcademy && !c.isCollege && c.id !== p.clubId);
+  if (p.age < 31) pool = pool.filter(c => !c.isRetirement);
+
+  let candidates = [];
+  if (p.ovr < 71) {
+    candidates = pool.filter(c => c.league === 'Segunda').sort(() => Math.random() - 0.5).slice(0, 2);
+  } else if (p.ovr < 76) {
+    candidates = pool.filter(c => c.stars >= 3 && c.stars <= 3.5 && !c.isRetirement).sort(() => Math.random() - 0.5).slice(0, 2);
+  } else if (p.ovr < 81) {
+    const bridge = pool.filter(c => c.stars >= 3 && c.stars <= 4 && !c.isRetirement).sort(() => Math.random() - 0.5).slice(0, 2);
+    const trapGiant = p.age <= 25 ? pool.filter(c => c.stars >= 4.5).sort(() => Math.random() - 0.5)[0] : null;
+    candidates = trapGiant ? [...bridge, trapGiant] : bridge;
+  } else if (p.ovr < 85) {
+    candidates = pool.filter(c => c.stars >= 3.5 && c.stars <= 4.5 && !c.isRetirement).sort(() => Math.random() - 0.5).slice(0, 3);
+  } else {
+    candidates = pool.filter(c => c.stars >= 4.5 && !c.isRetirement).sort(() => Math.random() - 0.5).slice(0, 3);
+  }
+
+  if (p.age >= 31) {
+    const exotic = pool.filter(c => c.isRetirement).sort(() => Math.random() - 0.5)[0];
+    if (exotic) candidates.push(exotic);
+  }
+
+  candidates.slice(0, 3).forEach(c => {
+    let role = 'Titular';
+    let tag = '🚀 Proyecto competitivo';
+    let desc = `Rol importante en ${c.name}.`;
+
+    if (c.isRetirement) {
+      role = 'Estrella Franquicia';
+      tag = '💰 Conquistar otro mundo (+Fama)';
+      desc = `Contrato multimillonario fuera de Europa. Sin Champions, pero dispara tu fama.`;
+    } else if (c.league === 'Segunda') {
+      if (p.age <= 23) {
+        role = 'Joven Promesa (Titular)';
+        tag = '🌱 Trampolín en Segunda División';
+        desc = `Minutos garantizados para ganar ritmo profesional y relanzar tu media.`;
+      } else {
+        role = 'Veterano Líder';
+        tag = '🛡️ Último servicio en Segunda';
+        desc = `Un club histórico de Segunda te ofrece ser capitán en tus últimos años.`;
+      }
+    } else if (c.stars >= 4.5 && p.ovr < 81) {
+      role = 'Apuesta / Rotación';
+      tag = '⚠️ Salto arriesgado a un gigante';
+      desc = `Mucha competencia en el vestuario: puedes romperla o quedarte sin minutos.`;
+    } else if (c.league === 'Ligue 1' || c.league === 'Primeira Liga' || c.league === 'Eredivisie') {
+      role = 'Estrella de Liga';
+      tag = '⚡ Dominio local · Menor peso Balón de Oro';
+      desc = `Opciones de títulos nacionales y Champions, aunque la liga puntúa menos para el Balón de Oro.`;
+    } else if (c.stars >= 4.5 && p.ovr >= 85) {
+      role = 'Líder del Proyecto';
+      tag = '🏆 Candidato a Champions y Balón de Oro';
+      desc = `Referencia ofensiva de un aspirante directo a todos los títulos.`;
+    } else if (c.stars <= 3.5 && p.ovr >= 82) {
+      role = 'Ídolo del Club';
+      tag = '🔥 Efecto líder (Arrastras al equipo)';
+      desc = `Tu nivel está por encima del club: puedes meterlos en Champions y pelear títulos.`;
+    }
+
+    offers.push({ club: c, role, tag, desc });
+  });
+
+  return offers.slice(0, 4);
+}
+
+window.chooseOffer = async function(idx) {
+  const offer = state.currentOffers[idx];
+  const p = state.roomData.players[MY_UID];
+  const stayedInAcademy = p.clubId === offer.club.id && offer.club.isAcademy;
+  const newAcademyYears = stayedInAcademy ? (p.academyYears || 1) : ((offer.club.isAcademy || offer.club.isCollege) ? 1 : 0);
+
+  state.forcedReleaseMsg = null;
+  state.pendingStep = 'ready';
+
+  await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), {
+    clubId: offer.club.id,
+    role: offer.role,
+    academyYears: newAcademyYears,
+    ready: true
+  });
+};
+
+window.chooseEventOption = async function(idx) {
+  const opt = state.currentEvent.options[idx];
+  const p = state.roomData.players[MY_UID];
+  const res = opt.effect(p);
+
+  let newCap = p.potentialCap || 92;
+  if (res.breakCap) newCap = Math.min(98, newCap + res.breakCap);
+  const newOvr = Math.max(55, Math.min(newCap, p.ovr + (res.ovr || 0)));
+  const newFame = Math.min(100, p.fame + (res.fameBonus || 0));
+
+  state.lastEventOutcome = { msg: res.msg, tone: res.tone || 'gray' };
+  state.pendingStep = 'ready';
+
+  await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), {
+    ovr: newOvr,
+    potentialCap: newCap,
+    fame: newFame,
+    form: res.form || p.form,
+    goalsBonus: res.goalsBonus || 0,
+    assistsBonus: res.assistsBonus || 0,
+    ready: true
+  });
+};
+
+window.retirePlayerNow = async function() {
+  state.pendingStep = 'retired';
+  await update(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), {
+    retired: true,
+    ready: true
+  });
+};
+
+// ================= SIMULACIÓN DE TEMPORADA (SOLO ANFITRIÓN) =================
+window.simulateSeasonOnline = async function() {
+  if (!state.isHost) return;
+  const room = state.roomData;
+  const year = room.year;
+  const playersMap = JSON.parse(JSON.stringify(room.players || {}));
+  const playerList = Object.values(playersMap);
+
+  const nextDynamics = buildClubDynamicsMap(false);
+  applyClubDynamicsMap(nextDynamics);
+
+  // 1. Progresión individual de cada jugador conectado
+  playerList.forEach(entity => {
+    if (entity.retired) return;
+    const club = getClub(entity.clubId);
+    const chem = getChemistry(entity.style, club);
+    const cap = entity.potentialCap || 91;
+    if (club.isAcademy || club.isCollege) entity.academyYears = (entity.academyYears || 0) + 1;
+
+    let delta = 0;
+    let specialNews = null;
+
+    if (entity.age <= 22) {
+      if (club.isAcademy || club.isCollege) {
+        delta = 4 + Math.floor(Math.random() * 2);
+      } else if (club.stars >= 4.5 && entity.ovr < 81) {
+        if (Math.random() < 0.30) {
+          delta = 3;
+          specialNews = `💥 ¡IRRUPCIÓN! ${entity.name} rompe la puerta en ${club.name} y se hace titular (+3 OVR).`;
+        } else {
+          delta = Math.random() < 0.5 ? 0 : 1;
+          specialNews = `🪑 Poco protagonismo de ${entity.name} en ${club.name}; su progresión se frena.`;
+        }
+      } else {
+        delta = (entity.curve === 'early' ? 3 : 2) + Math.floor(Math.random() * 2);
+      }
+    } else if (entity.age <= 30) {
+      if (entity.curve === 'late' && !entity.latePeakTriggered && entity.age >= 26 && entity.ovr < cap - 2) {
+        entity.latePeakTriggered = true;
+        delta = 3 + Math.floor(Math.random() * 2);
+        specialNews = `🚀 ¡PRIME TARDÍO! A sus ${entity.age} años, ${entity.name} explota futbolísticamente (+${delta} OVR).`;
+      } else if (entity.ovr < cap) {
+        delta = Math.random() < 0.72 ? 1 : 0;
+      } else {
+        delta = 0;
+      }
+    } else {
+      const declineStart = entity.curve === 'late' ? 33 : (entity.curve === 'early' ? 30 : 31);
+      if (entity.age >= declineStart) {
+        delta = -(1 + Math.floor(Math.random() * 3));
+        if (club.isRetirement) delta -= 1;
+      }
+    }
+
+    if (delta > 0 && chem.status === 'good' && club.trend.id === 'up' && entity.ovr < cap && Math.random() < 0.45) {
+      delta += 1;
+    }
+
+    const maxAllowed = entity.age <= 30 ? cap : entity.ovr;
+    entity.ovr = Math.max(55, Math.min(maxAllowed, entity.ovr + delta));
+    entity.age += 1;
+    entity.lastSpecialNews = specialNews;
+  });
+
+  // 2. Ligas Nacionales
+  const activeHumans = playerList.filter(e => !e.retired);
+  const leagues = ['LaLiga', 'Premier League', 'Bundesliga', 'Serie A', 'Ligue 1', 'Primeira Liga', 'Eredivisie'];
+  const leagueChampions = {};
+  const leagueTablesByLeague = {};
+
+  leagues.forEach(lg => {
+    const lgClubs = CLUBS.filter(c => c.league === lg && !c.isAcademy && !c.isCollege);
+    const scored = lgClubs.map(c => {
+      let power = c.stars * 11 * c.trend.bonus + (Math.random() * 34 - 17);
+      activeHumans.filter(e => e.clubId === c.id).forEach(e => {
+        const chem = getChemistry(e.style, c);
+        const styleTeamBonus = e.style === 'Asociativo' ? 0.70 : (e.style === 'Todocampista' ? 0.55 : 0.40);
+        const starImpact = Math.max(0, e.ovr - 77) * styleTeamBonus * chem.mult;
+        power += starImpact;
+      });
+      return { club: c, power };
+    }).sort((a, b) => b.power - a.power);
+
+    if (scored.length > 0) leagueChampions[lg] = scored[0].club.id;
+
+    leagueTablesByLeague[lg] = scored.map((item, idx) => ({
+      pos: idx + 1,
+      clubId: item.club.id,
+      pts: Math.max(40, Math.round(90 - idx * (42 / Math.max(1, scored.length - 1)) + (Math.random() * 4 - 2)))
+    }));
+  });
+
+  // 3. Champions League
+  const uclCandidates = CLUBS.filter(c => !c.isAcademy && !c.isCollege && !c.isRetirement && c.league !== 'Segunda' && c.stars >= 3.5);
+  const uclScored = uclCandidates.map(c => {
+    let power = c.stars * 13 * c.trend.bonus + (Math.random() * 36 - 18);
+    activeHumans.filter(e => e.clubId === c.id).forEach(e => {
+      const chem = getChemistry(e.style, c);
+      const styleTeamBonus = e.style === 'Asociativo' ? 0.80 : (e.style === 'Todocampista' ? 0.65 : 0.50);
+      const starImpact = Math.max(0, e.ovr - 79) * styleTeamBonus * chem.mult;
+      power += starImpact;
+    });
+    return { club: c, power };
+  }).sort((a, b) => b.power - a.power);
+
+  const uclTop4 = uclScored.slice(0, 4).map(x => x.club);
+  const uclChampionId = uclTop4[0].id;
+  const uclRunnerUpId = uclTop4[1].id;
+
+  const championsSummary = {
+    championId: uclTop4[0].id,
+    runnerUpId: uclTop4[1].id,
+    semi1Id: uclTop4[2].id,
+    semi2Id: uclTop4[3].id
+  };
+
+  // 4. Torneo de Selecciones cada 4 años
+  const isIntlYear = (year - 2026) % 4 === 0;
+  let intlWinnerCountry = null;
+  let intlTournamentName = (year % 4 === 2) ? 'Mundial' : 'Eurocopa / Copa América';
+  if (isIntlYear) {
+    const cKeys = Object.keys(COUNTRIES);
+    const cScored = cKeys.map(k => ({
+      code: k,
+      power: COUNTRIES[k].power + (Math.random() * 20 - 10)
+    })).sort((a, b) => b.power - a.power);
+    intlWinnerCountry = cScored[0].code;
+  }
+
+  // 5. Estadísticas individuales de todos los jugadores
+  const contenders = [];
+
+  playerList.forEach(entity => {
+    if (entity.retired) return;
+    const club = getClub(entity.clubId);
+    const chem = getChemistry(entity.style, club);
+    const streak = (0.82 + Math.random() * 0.40) * chem.mult;
+    const apps = (club.isAcademy || club.isCollege)
+      ? (28 + Math.floor(Math.random() * 8))
+      : (42 + Math.floor(Math.random() * 14) + (entity.style === 'Todocampista' ? 3 : 0));
+    const levelFactor = Math.max(0.35, (entity.ovr - 52) / 40);
+
+    let goals = 0;
+    let assists = 0;
+    const gBonus = entity.goalsBonus || 0;
+    const aBonus = entity.assistsBonus || 0;
+
+    if (entity.style === 'Killer') {
+      goals = Math.round((12 + levelFactor * 22) * streak) + gBonus;
+      assists = Math.round((4 + levelFactor * 6) * streak) + aBonus;
+    } else if (entity.style === 'Regateador') {
+      goals = Math.round((10 + levelFactor * 17) * streak) + gBonus;
+      assists = Math.round((9 + levelFactor * 15) * streak) + aBonus;
+    } else if (entity.style === 'Asociativo') {
+      goals = Math.round((6 + levelFactor * 10) * streak) + gBonus;
+      assists = Math.round((13 + levelFactor * 20) * streak) + aBonus;
+    } else {
+      goals = Math.round((9 + levelFactor * 15) * streak) + gBonus;
+      assists = Math.round((9 + levelFactor * 14) * streak) + aBonus;
+    }
+
+    entity.goalsBonus = 0;
+    entity.assistsBonus = 0;
+
+    const wonLeague = !club.isCollege && !club.isAcademy && leagueChampions[club.league] === club.id;
+    const wonUcl = !club.isCollege && !club.isAcademy && uclChampionId === club.id;
+    const wonIntl = isIntlYear && intlWinnerCountry === entity.country && entity.ovr >= 78;
+
+    const yearTitles = [];
+    if (wonUcl) { entity.trophies.ucl++; yearTitles.push('🏆 Champions'); }
+    if (wonLeague) { entity.trophies.league++; yearTitles.push(`🛡️ ${club.league}`); }
+    if (wonIntl) { entity.trophies.intl++; yearTitles.push(`🌍 ${intlTournamentName}`); }
+
+    entity.apps += apps;
+    entity.goals += goals;
+    entity.assists += assists;
+    const lgWeight = club.leagueWeight || 10;
+    const fameMult = entity.style === 'Regateador' ? 1.25 : 1.0;
+    entity.fame = Math.min(100, entity.fame + Math.round(((wonUcl ? 15 : 0) + (wonLeague ? Math.round(lgWeight / 2.5) : 0) + (wonIntl ? 20 : 0) + Math.round(goals / 8)) * fameMult));
+
+    entity.lastSeasonStats = {
+      apps,
+      goals,
+      assists,
+      yearTitles,
+      wonBdo: false,
+      intlWinnerCountry: isIntlYear ? intlWinnerCountry : null,
+      intlTournamentName,
+      uclChampionId,
+      uclRunnerUpId
+    };
+
+    if (!club.isAcademy && !club.isCollege && club.league !== 'Segunda' && !club.isRetirement && entity.ovr >= 80) {
+      const styleBonus = (entity.style === 'Asociativo' || entity.style === 'Todocampista') ? 6 : 0;
+      const score = goals * 1.4 + assists * 1.3 + entity.ovr * 0.65 + styleBonus + (wonUcl ? 46 : 0) + (wonLeague ? lgWeight : 0) + (wonIntl ? 60 : 0);
+      contenders.push({
+        uid: entity.uid,
+        name: entity.name,
+        clubId: club.id,
+        apps,
+        goals,
+        assists,
+        titles: yearTitles,
+        score,
+        isHuman: true
+      });
+    }
+  });
+
+  // 6. Estrellas IA y Regens
+  AI_STARS.forEach(ai => {
+    const effectiveOvr = year <= ai.peakEnd ? ai.ovr : ai.ovr - (year - ai.peakEnd) * 2;
+    if (effectiveOvr >= 82) {
+      const club = getClub(ai.clubId);
+      const streak = 0.85 + Math.random() * 0.35;
+      const goals = Math.round((15 + (effectiveOvr - 80) * 2.1) * streak);
+      const assists = Math.round((8 + (effectiveOvr - 80) * 1.3) * streak);
+      const apps = 46 + Math.floor(Math.random() * 10);
+      const wonUcl = uclChampionId === club.id;
+      const wonLeague = leagueChampions[club.league] === club.id;
+      const wonIntl = isIntlYear && intlWinnerCountry === ai.country;
+      const titles = [];
+      if (wonUcl) titles.push('🏆 Champions');
+      if (wonLeague) titles.push('🛡️ Liga');
+      if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
+
+      const score = goals * 1.4 + assists * 1.3 + effectiveOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
+      contenders.push({ uid: null, name: ai.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
+    }
+  });
+
+  if (year >= 2033) {
+    REGEN_NAMES.forEach((rg, idx) => {
+      const regenOvr = Math.min(93, 84 + Math.floor((year - 2033) * 0.7) + (idx % 3));
+      const club = getClub(rg.clubId);
+      const streak = 0.85 + Math.random() * 0.35;
+      const goals = Math.round((15 + (regenOvr - 80) * 2.0) * streak);
+      const assists = Math.round((9 + (regenOvr - 80) * 1.3) * streak);
+      const apps = 48 + Math.floor(Math.random() * 8);
+      const wonUcl = uclChampionId === club.id;
+      const wonLeague = leagueChampions[club.league] === club.id;
+      const wonIntl = isIntlYear && intlWinnerCountry === rg.country;
+      const titles = [];
+      if (wonUcl) titles.push('🏆 Champions');
+      if (wonLeague) titles.push('🛡️ Liga');
+      if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
+
+      const score = goals * 1.4 + assists * 1.3 + regenOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
+      contenders.push({ uid: null, name: rg.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
+    });
+  }
+
+  contenders.sort((a, b) => b.score - a.score);
+
+  const bdoHistoryCount = { ...(room.bdoHistoryCount || {}) };
+  if (contenders.length > 0) {
+    const winner = contenders[0];
+    bdoHistoryCount[winner.name] = (bdoHistoryCount[winner.name] || 0) + 1;
+    if (winner.isHuman && winner.uid && playersMap[winner.uid]) {
+      playersMap[winner.uid].trophies.bdo += 1;
+      playersMap[winner.uid].lastSeasonStats.wonBdo = true;
+    }
+
+    const topScorer = [...contenders].sort((a, b) => b.goals - a.goals)[0];
+    if (topScorer && topScorer.isHuman && topScorer.uid && playersMap[topScorer.uid]) {
+      playersMap[topScorer.uid].trophies.goldenBoot += 1;
+    }
+  }
+
+  // Guardar estado actualizado en Firebase para toda la sala
+  await update(ref(db, `rooms/${state.roomCode}`), {
+    year: year + 1,
+    clubDynamics: nextDynamics,
+    bdoHistoryCount,
+    lastBdoTop: contenders.slice(0, 20),
+    lastChampionsSummary: championsSummary,
+    leagueChampions,
+    leagueTablesByLeague,
+    players: playersMap
+  });
+};
+
+// ================= FEED Y MODAL FINAL =================
+function appendSeasonFeedCard(p, playedYear) {
+  const st = p.lastSeasonStats;
+  if (!st) return;
+
+  const userClub = getClub(p.clubId);
+  const leagueTable = (state.roomData.leagueTablesByLeague || {})[userClub.league] || [];
+  const leaguePosObj = leagueTable.find(x => x.clubId === p.clubId);
+  const leaguePosText = leaguePosObj ? `${leaguePosObj.pos}.º` : userClub.league;
+
+  const majorHonors = [...(st.yearTitles || [])];
+  if (st.wonBdo) majorHonors.unshift('🥇 BALÓN DE ORO');
+
+  const goldenBanner = majorHonors.length > 0 ? `
+    <div class="bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-black uppercase tracking-wider px-3 py-1.5 -mx-3.5 -mt-3.5 mb-2.5 flex items-center justify-between">
+      <span>✨ ¡AÑO HISTÓRICO!</span>
+      <span>${majorHonors.join(' · ')}</span>
+    </div>
+  ` : '';
+
+  const newsBlocks = [];
+  if (state.lastEventOutcome) {
+    const toneStyle = state.lastEventOutcome.tone === 'green'
+      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+      : (state.lastEventOutcome.tone === 'red'
+          ? 'bg-rose-50 border-rose-200 text-rose-800'
+          : 'bg-slate-100 border-slate-200 text-slate-700');
+    const icon = state.lastEventOutcome.tone === 'green' ? '▲' : (state.lastEventOutcome.tone === 'red' ? '▼' : '•');
+    newsBlocks.push(`<div class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border ${toneStyle}">${icon} ${state.lastEventOutcome.msg}</div>`);
+    state.lastEventOutcome = null;
+  }
+  if (p.lastSpecialNews) {
+    newsBlocks.push(`<div class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">${p.lastSpecialNews}</div>`);
+  }
+  if (st.intlWinnerCountry) {
+    newsBlocks.push(`<div class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">🌍 <strong>${COUNTRIES[st.intlWinnerCountry].flag} ${COUNTRIES[st.intlWinnerCountry].name}</strong> conquista el título de ${st.intlTournamentName} ${playedYear}.</div>`);
+  }
+  newsBlocks.push(`<div class="text-[11px] text-slate-500 bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-100">🏆 Final de Champions: <strong>${getClub(st.uclChampionId).name}</strong> vence a ${getClub(st.uclRunnerUpId).name}.</div>`);
+
+  const top3Bdo = (state.roomData.lastBdoTop || []).slice(0, 3);
+  const formatBdoName = (c) => c.uid === MY_UID ? `<span class="badge-user">${c.name}</span>` : (c.isHuman ? `<span class="badge-friend">${c.name}</span>` : `<span>${c.name}</span>`);
+  const podiumHtml = top3Bdo.length >= 3 ? `
+    <div class="flex flex-wrap items-center gap-1.5 text-xs mt-2.5 pt-2.5 border-t border-slate-100">
+      <span class="font-bold text-amber-600">🥇 ${formatBdoName(top3Bdo[0])}</span>
+      <span class="text-slate-300">·</span>
+      <span class="font-semibold text-slate-600">🥈 ${formatBdoName(top3Bdo[1])}</span>
+      <span class="text-slate-300">·</span>
+      <span class="font-semibold text-slate-500">🥉 ${formatBdoName(top3Bdo[2])}</span>
+    </div>
+  ` : '';
+
+  const feedCard = `
+    <div class="card-panel p-3.5 overflow-hidden border-l-4" style="border-left-color: ${userClub.c1 === '#ffffff' ? userClub.c2 : userClub.c1};">
+      ${goldenBanner}
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-slate-400">${p.age - 1}</span>
+          <span class="px-2 py-0.5 rounded text-xs font-black ${getOvrClass(p.ovr)}">${p.ovr}</span>
+          ${renderCrest(userClub, 22)}
+          <span class="font-black text-sm text-slate-900">${userClub.name} · ${playedYear}</span>
+        </div>
+        <span class="px-2 py-0.5 rounded-md text-xs font-black ${leaguePosText === '1.º' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${leaguePosText}</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600 mt-2">
+        <span>👟 <strong>${st.apps}</strong> PJ</span>
+        <span>⚽ <strong>${st.goals}</strong> Goles</span>
+        <span>🎯 <strong>${st.assists}</strong> Asist.</span>
+      </div>
+
+      ${podiumHtml}
+
+      <div class="mt-2.5 space-y-1">
+        ${newsBlocks.join('')}
+      </div>
+    </div>
+  `;
+
+  const feedEl = document.getElementById('timeline-feed');
+  if (playedYear === 2026) feedEl.innerHTML = '';
+  feedEl.insertAdjacentHTML('afterbegin', feedCard);
+}
+
+function showFinalLegendsModal() {
+  const allPlayers = Object.values(state.roomData.players || {}).map(pl => {
+    const t = pl.trophies || { bdo: 0, intl: 0, ucl: 0, league: 0, goldenBoot: 0 };
+    const pts = Math.round(
+      (t.bdo || 0) * 100 +
+      (t.intl || 0) * 80 +
+      (t.ucl || 0) * 50 +
+      (t.goldenBoot || 0) * 40 +
+      (t.league || 0) * 20 +
+      ((pl.goals || 0) + (pl.assists || 0)) * 0.5
+    );
+    return { ...pl, trophies: t, legendPoints: pts };
+  }).sort((a, b) => b.legendPoints - a.legendPoints);
+
+  document.getElementById('modal-room-tag').textContent = `Fin de Carrera · Sala #${state.roomCode}`;
+  const tbody = document.getElementById('legends-table-body');
+  tbody.innerHTML = allPlayers.map((pl, idx) => {
+    const isMe = pl.uid === MY_UID;
+    const medal = idx === 0 ? '👑 1.º' : `${idx + 1}.º`;
+    return `
+      <tr class="${isMe ? 'bg-amber-50/70 font-bold' : ''}">
+        <td class="py-3 px-2 font-black text-slate-900">${medal}</td>
+        <td class="py-3 px-2">
+          <div class="font-black text-slate-900">${COUNTRIES[pl.country]?.flag || '⚽'} ${isMe ? `<span class="badge-user">${pl.name}</span>` : `<span class="badge-friend">${pl.name}</span>`}</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${getStyleIcon(pl.style)} ${pl.style} · Techo ${pl.potentialCap} OVR · Retirado a los ${pl.age}</div>
+        </td>
+        <td class="py-3 px-2 text-center">${pl.apps}</td>
+        <td class="py-3 px-2 text-center font-bold text-slate-800">${pl.goals}</td>
+        <td class="py-3 px-2 text-center">${pl.assists}</td>
+        <td class="py-3 px-2 text-center font-black text-amber-600">${pl.trophies.bdo || 0}</td>
+        <td class="py-3 px-2 text-center font-bold">${pl.trophies.intl || 0}</td>
+        <td class="py-3 px-2 text-center font-bold text-blue-600">${pl.trophies.ucl || 0}</td>
+        <td class="py-3 px-2 text-center font-bold">${pl.trophies.league || 0}</td>
+        <td class="py-3 px-2 text-center">${pl.trophies.goldenBoot || 0}</td>
+        <td class="py-3 px-2 text-right font-black text-slate-900 text-base">${pl.legendPoints}</td>
+      </tr>
+    `;
+  }).join('');
+
+  document.getElementById('modal-legends').classList.remove('hidden');
+}
+
+// ================= RENDERIZADO DE INTERFAZ =================
+function renderAll() {
+  if (!state.roomData || !state.roomData.players || !state.roomData.players[MY_UID]) return;
+  const year = state.roomData.year;
+  document.getElementById('header-year-badge').textContent = `Temporada ${year}`;
+  document.getElementById('right-panel-year').textContent = `Temporada ${year - 1 > 2025 ? year - 1 : 2026}`;
+  renderRoomBar();
+  renderPlayerCard();
+  renderActionPanel();
+  renderRightPanel();
+}
+
+function renderRoomBar() {
+  const bar = document.getElementById('room-players-bar');
+  const members = Object.values(state.roomData.players || {}).sort((a, b) => (a.uid === MY_UID ? -1 : 1));
+
+  bar.innerHTML = members.map(m => {
+    const isMe = m.uid === MY_UID;
+    const c = getClub(m.clubId);
+    const t = m.trophies || {};
+    const statusDot = m.retired
+      ? '<span class="text-[10px] text-slate-400 font-bold">🏁 Retirado</span>'
+      : (m.ready
+          ? '<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>'
+          : '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse inline-block"></span>');
+
+    return `
+      <div class="flex items-center gap-2 bg-slate-50 border ${isMe ? 'border-slate-900' : 'border-blue-200'} rounded-xl px-2.5 py-1">
+        ${statusDot}
+        ${renderCrest(c, 20)}
+        <span class="${isMe ? 'badge-user text-[11px]' : 'badge-friend text-[11px]'}">${m.name}</span>
+        <span class="text-[10px] font-black px-1.5 py-0.5 rounded ${getOvrClass(m.ovr)}">${m.ovr}</span>
+        <span class="text-[10px] font-bold text-slate-500">🥇${t.bdo || 0} 🏆${t.ucl || 0}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderPlayerCard() {
+  const p = state.roomData.players[MY_UID];
+  const club = getClub(p.clubId);
+  const chem = getChemistry(p.style, club);
+  const accent = club.c1 === '#ffffff' ? club.c2 : club.c1;
+  const t = p.trophies || { bdo: 0, intl: 0, ucl: 0, league: 0, goldenBoot: 0 };
+
+  document.getElementById('player-card').style.borderTopColor = accent;
+  document.getElementById('ui-name').textContent = p.name;
+  document.getElementById('ui-flag').textContent = `${COUNTRIES[p.country].flag} ${p.country}`;
+  document.getElementById('ui-style').textContent = `${getStyleIcon(p.style)} ${p.style}`;
+  document.getElementById('ui-form').textContent = p.form;
+
+  const ovrBox = document.getElementById('ui-ovr-box');
+  ovrBox.className = `ovr-badge rounded-xl px-3 py-2 text-center min-w-[62px] ${getOvrClass(p.ovr)}`;
+  document.getElementById('ui-ovr').textContent = p.ovr;
+
+  document.getElementById('ui-age').textContent = p.age;
+  document.getElementById('ui-fame').textContent = getFameLabel(p.fame);
+
+  document.getElementById('ui-club-crest').innerHTML = renderCrest(club, 30);
+  document.getElementById('ui-club-name').textContent = club.name;
+  document.getElementById('ui-club-role').textContent = p.role;
+  document.getElementById('ui-club-stars').innerHTML = renderStars(club.stars);
+  document.getElementById('ui-club-chem').innerHTML = `
+    <span class="font-bold text-slate-500">${club.tactic}</span>
+    <span class="font-extrabold ${chem.cls}">${chem.label}</span>
+  `;
+
+  document.getElementById('stat-apps').textContent = p.apps;
+  document.getElementById('stat-goals').textContent = p.goals;
+  document.getElementById('stat-assists').textContent = p.assists;
+  const totalTrophies = (t.bdo || 0) + (t.intl || 0) + (t.ucl || 0) + (t.league || 0) + (t.goldenBoot || 0);
+  document.getElementById('stat-trophies').textContent = totalTrophies;
+
+  const caseEl = document.getElementById('ui-trophy-case');
+  if (totalTrophies === 0) {
+    caseEl.innerHTML = '🏆 VITRINA VACÍA';
+  } else {
+    caseEl.innerHTML = `
+      <div class="flex flex-wrap justify-center gap-2 text-xs font-extrabold text-slate-700">
+        ${t.bdo ? `<span class="bg-amber-50 border border-amber-200 text-amber-800 px-2 py-0.5 rounded">🥇 ${t.bdo} BdO</span>` : ''}
+        ${t.intl ? `<span class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-2 py-0.5 rounded">🌍 ${t.intl} Sel.</span>` : ''}
+        ${t.ucl ? `<span class="bg-blue-50 border border-blue-200 text-blue-800 px-2 py-0.5 rounded">🏆 ${t.ucl} Champions</span>` : ''}
+        ${t.league ? `<span class="bg-slate-100 border border-slate-200 text-slate-800 px-2 py-0.5 rounded">🛡️ ${t.league} Liga</span>` : ''}
+        ${t.goldenBoot ? `<span class="bg-orange-50 border border-orange-200 text-orange-800 px-2 py-0.5 rounded">👟 ${t.goldenBoot} Bota</span>` : ''}
+      </div>
+    `;
+  }
+
+  const allHumanNames = Object.values(state.roomData.players || {}).map(x => x.name);
+  const recList = Object.entries(state.roomData.bdoHistoryCount || {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
+
+  const recEl = document.getElementById('ui-records-list');
+  if (recList.length === 0) {
+    recEl.innerHTML = `<div class="text-slate-400 text-center py-2">Aún no se ha entregado ninguno.</div>`;
+  } else {
+    recEl.innerHTML = recList.map(([name, count], idx) => {
+      const isMe = name === p.name;
+      const isFriend = !isMe && allHumanNames.includes(name);
+      const labelHtml = isMe
+        ? `<span class="badge-user">${name}</span>`
+        : (isFriend ? `<span class="badge-friend">${name}</span>` : `<span>${name}</span>`);
+      return `
+        <div class="flex items-center justify-between py-1 px-2 rounded text-slate-700">
+          <span><strong class="text-slate-400 mr-1.5">${idx + 1}</strong> ${labelHtml}</span>
+          <span class="font-black text-amber-600">${count}</span>
+        </div>
+      `;
+    }).join('');
+  }
+}
+
+function renderActionPanel() {
+  const panel = document.getElementById('action-panel');
+  const p = state.roomData.players[MY_UID];
+  const club = getClub(p.clubId);
+  const year = state.roomData.year;
+  const allMembers = Object.values(state.roomData.players || {});
+  const pendingOthers = allMembers.filter(m => !m.retired && !m.ready);
+  const allReady = pendingOthers.length === 0;
+
+  if (p.retired) {
+    panel.innerHTML = `
+      <div class="space-y-3">
+        <span class="text-[11px] font-black uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-1 rounded-full">🏁 Carrera finalizada</span>
+        <h3 class="text-xl font-black text-slate-900">Has colgado las botas</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Esperando a que el resto de jugadores de la sala terminen sus carreras para abrir el Salón de la Fama del grupo.</p>
+        ${state.isHost && allReady ? `
+          <button onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-sm transition">
+            ▶ Avanzar año para los activos (${year})
+          </button>
+        ` : ''}
+      </div>
+    `;
+    return;
+  }
+
+  if (state.pendingStep === 'retire_forced') {
+    panel.innerHTML = `
+      <div class="space-y-3">
+        <span class="text-[11px] font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">🏁 Fin del camino · ${p.age} años</span>
+        <h3 class="text-xl font-black text-slate-900">El cuerpo dice basta</h3>
+        <p class="text-xs text-slate-500 leading-relaxed">Con ${p.age} años y ${p.ovr} OVR ya no quedan ofertas profesionales sobre la mesa. Es hora de colgar las botas.</p>
+        <button onclick="retirePlayerNow()" class="w-full text-center p-3.5 rounded-xl bg-slate-900 text-white font-black text-sm hover:bg-slate-800 transition">
+          🏁 Anunciar retirada oficial
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.pendingStep === 'market') {
+    const headerTag = state.forcedReleaseMsg
+      ? `<span class="text-[11px] font-black uppercase tracking-wider text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full">⚠️ Fin de ciclo · ${year}</span>`
+      : `<span class="text-[11px] font-black uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">Mercado ${year}</span>`;
+
+    const subDesc = state.forcedReleaseMsg
+      ? `<div class="text-xs text-rose-700 bg-rose-50/80 border border-rose-200 p-2.5 rounded-lg mt-1.5 mb-3 leading-snug">${state.forcedReleaseMsg}</div>`
+      : `<p class="text-xs text-slate-500 mt-0.5 mb-3">Revisa la tendencia del proyecto y si encajas con su sistema táctico.</p>`;
+
+    panel.innerHTML = `
+      <div>
+        <div class="flex items-center justify-between">${headerTag}</div>
+        <h3 class="text-xl font-black text-slate-900 mt-1.5">Ofertas sobre la mesa</h3>
+        ${subDesc}
+        <div class="space-y-2.5">
+          ${state.currentOffers.map((off, idx) => {
+            const borderCol = off.club.c1 === '#ffffff' ? off.club.c2 : off.club.c1;
+            const chem = getChemistry(p.style, off.club);
+            const friendsHere = allMembers.filter(m => m.uid !== MY_UID && !m.retired && m.clubId === off.club.id).map(m => m.name);
+            const friendBadge = friendsHere.length
+              ? `<div class="text-[11px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mb-1.5">🤝 Compañero de sala: ${friendsHere.join(', ')} juega aquí</div>`
+              : '';
+
+            return `
+              <button onclick="chooseOffer(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-slate-900 bg-white transition border-l-4" style="border-left-color: ${borderCol};">
+                ${friendBadge}
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    ${renderCrest(off.club, 24)}
+                    <span class="font-black text-sm text-slate-900">${off.club.name}</span>
+                  </div>
+                  <span class="text-xs font-bold text-amber-500">${renderStars(off.club.stars)}</span>
+                </div>
+                <div class="text-[11px] font-bold text-slate-700 mt-1">${off.tag} · <span class="text-slate-500">${off.role}</span></div>
+                <div class="flex flex-wrap items-center gap-2 text-[10px] font-bold mt-1">
+                  <span>TENDENCIA: <span class="${off.club.trend.color}">${off.club.trend.label}</span></span>
+                  <span>·</span>
+                  <span>${off.club.tactic}: <span class="${chem.cls}">${chem.label}</span></span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1 leading-snug">${off.desc}</p>
+              </button>
+            `;
+          }).join('')}
+          ${p.age >= 33 ? `
+            <button onclick="retirePlayerNow()" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-rose-500 bg-slate-50 transition flex items-center gap-2.5">
+              <span class="text-lg">🏁</span>
+              <div>
+                <div class="font-black text-xs text-slate-800">Colgar las botas ahora</div>
+                <div class="text-[11px] text-slate-500">Retirarte y asegurar tu legado</div>
+              </div>
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.pendingStep === 'event') {
+    const ev = state.currentEvent;
+    panel.innerHTML = `
+      <div>
+        <span class="text-[11px] font-black uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full">⚡ Decisión clave · ${year}</span>
+        <h3 class="text-xl font-black text-slate-900 mt-1.5">${ev.title}</h3>
+        <p class="text-xs text-slate-600 mt-1 mb-3 leading-relaxed">${ev.desc}</p>
+        <div class="space-y-2">
+          ${ev.options.map((opt, idx) => `
+            <button onclick="chooseEventOption(${idx})" class="w-full text-left p-3 rounded-xl border-2 border-slate-200 hover:border-slate-900 bg-white transition">
+              <div class="font-extrabold text-sm text-slate-900">${opt.label}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${opt.hint}</div>
+            </button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  let outcomeBanner = '';
+  if (state.lastEventOutcome) {
+    const o = state.lastEventOutcome;
+    const boxStyle = o.tone === 'green'
+      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+      : (o.tone === 'red'
+          ? 'bg-rose-50 border-rose-300 text-rose-900'
+          : 'bg-slate-100 border-slate-300 text-slate-800');
+    const badge = o.tone === 'green'
+      ? '<span class="text-[10px] font-black uppercase tracking-wider text-emerald-700">▲ Resultado positivo</span>'
+      : (o.tone === 'red'
+          ? '<span class="text-[10px] font-black uppercase tracking-wider text-rose-700">▼ Resultado negativo</span>'
+          : '<span class="text-[10px] font-black uppercase tracking-wider text-slate-500">• Sin cambios</span>');
+
+    outcomeBanner = `
+      <div class="p-3 rounded-xl border ${boxStyle} space-y-1">
+        <div>${badge}</div>
+        <div class="text-xs font-bold leading-snug">${o.msg}</div>
+      </div>
+    `;
+  }
+
+  let controlBlock = '';
+  if (!allReady) {
+    const namesWaiting = pendingOthers.map(x => x.name).join(', ');
+    controlBlock = `
+      <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+        ⏳ Esperando decisión de: <strong>${namesWaiting}</strong>
+      </div>
+      ${state.isHost ? `
+        <button onclick="simulateSeasonOnline()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition">
+          👑 Forzar inicio de temporada sin esperar
+        </button>
+      ` : ''}
+    `;
+  } else if (state.isHost) {
+    controlBlock = `
+      <button onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black py-3.5 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+        <span>▶ Jugar Temporada ${year}</span>
+      </button>
+    `;
+  } else {
+    controlBlock = `
+      <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-bold text-center">
+        ✅ Todos listos. Esperando a que el anfitrión inicie la temporada...
+      </div>
+    `;
+  }
+
+  panel.innerHTML = `
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-black uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">🟢 Listo para competir</span>
+        <span class="text-xs font-bold text-slate-400">Año ${year}</span>
+      </div>
+      ${outcomeBanner}
+      <h3 class="text-xl font-black text-slate-900">Temporada ${year} en ${club.name}</h3>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        Comparte el código <strong>#${state.roomCode}</strong> para que entren más amigos en cualquier momento.
+      </p>
+      ${controlBlock}
+    </div>
+  `;
+}
+
+window.switchRightTab = function(tab) {
+  state.rightTab = tab;
+  ['bdo', 'league', 'champions'].forEach(t => {
+    const active = t === tab;
+    document.getElementById(`tab-${t}`).className = active
+      ? 'py-1.5 text-[11px] font-bold rounded-lg bg-white text-slate-900 shadow-sm transition'
+      : 'py-1.5 text-[11px] font-bold rounded-lg text-slate-500 hover:text-slate-800 transition';
+    document.getElementById(`view-${t}`).classList.toggle('hidden', !active);
+  });
+};
+
+function renderRightPanel() {
+  const bdoTop = state.roomData.lastBdoTop || [];
+  const bdoList = document.getElementById('bdo-ranking-list');
+  if (bdoTop.length > 0) {
+    bdoList.innerHTML = bdoTop.slice(0, 12).map((item, idx) => {
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.º`;
+      const isMe = item.uid === MY_UID;
+      const nameHtml = isMe
+        ? `<span class="badge-user">${item.name}</span>`
+        : (item.isHuman ? `<span class="badge-friend">${item.name}</span>` : `<span class="font-semibold text-slate-700">${item.name}</span>`);
+      const club = getClub(item.clubId);
+      const titles = item.titles || [];
+      return `
+        <div class="flex items-center justify-between py-1.5 px-2 rounded-lg ${idx === 0 ? 'bg-amber-50/80 border border-amber-200/70' : 'hover:bg-slate-50'}">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-6 text-slate-500 font-bold shrink-0">${medal}</span>
+            ${renderCrest(club, 18)}
+            <div class="truncate">${nameHtml}</div>
+          </div>
+          <div class="text-right shrink-0 ml-2">
+            <div class="font-bold text-slate-700">${item.goals}G · ${item.assists}A <span class="text-slate-400 font-normal">(${item.apps})</span></div>
+            ${titles.length ? `<div class="text-[10px] text-amber-700 font-bold">${titles.join(' ')}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    const myIdx = bdoTop.findIndex(x => x.uid === MY_UID);
+    document.getElementById('ui-user-bdo-pos').textContent = myIdx >= 0 ? `${myIdx + 1}.º` : '—';
+  }
+
+  const p = state.roomData.players[MY_UID];
+  const userClub = getClub(p.clubId);
+  const leagueList = document.getElementById('league-table-list');
+  document.getElementById('league-name-header').textContent = `Clasificación · ${userClub.league}`;
+
+  const leagueTable = (state.roomData.leagueTablesByLeague || {})[userClub.league] || [];
+  if (leagueTable.length > 0) {
+    const friendClubIds = Object.values(state.roomData.players || {})
+      .filter(m => m.uid !== MY_UID && !m.retired)
+      .map(m => m.clubId);
+
+    leagueList.innerHTML = leagueTable.map(row => {
+      const club = getClub(row.clubId);
+      const isUserClub = row.clubId === p.clubId;
+      const hasFriend = friendClubIds.includes(row.clubId);
+      const clubLabel = isUserClub
+        ? `<span class="badge-user">${club.name}</span>`
+        : (hasFriend ? `<span class="badge-friend">${club.name}</span>` : `<span class="text-slate-800 font-semibold">${club.name}</span>`);
+      return `
+        <div class="flex items-center justify-between py-1.5 px-2 rounded-lg ${isUserClub ? 'bg-slate-100' : ''}">
+          <div class="flex items-center gap-2">
+            <span class="w-5 text-slate-400 font-bold">${row.pos}.º</span>
+            ${renderCrest(club, 18)}
+            ${clubLabel}
+          </div>
+          <span class="font-bold text-slate-600">${row.pts} pts</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const champList = document.getElementById('champions-bracket-list');
+  const ch = state.roomData.lastChampionsSummary;
+  if (ch) {
+    const friendClubIds = Object.values(state.roomData.players || {})
+      .filter(m => m.uid !== MY_UID && !m.retired)
+      .map(m => m.clubId);
+
+    const renderClubRow = (badge, clubId, highlight) => {
+      const club = getClub(clubId);
+      const isUser = clubId === p.clubId;
+      const isFriend = friendClubIds.includes(clubId);
+      const label = isUser
+        ? `<span class="badge-user">${club.name}</span>`
+        : (isFriend ? `<span class="badge-friend">${club.name}</span>` : `<span class="font-bold text-slate-800">${club.name}</span>`);
+      return `
+        <div class="flex items-center justify-between p-2 rounded-lg border ${highlight ? 'bg-amber-50 border-amber-200' : 'bg-slate-50 border-slate-100'}">
+          <div class="flex items-center gap-2">
+            ${renderCrest(club, 20)}
+            ${label}
+          </div>
+          <span class="text-[11px] font-black ${highlight ? 'text-amber-700' : 'text-slate-500'}">${badge}</span>
+        </div>
+      `;
+    };
+    champList.innerHTML = `
+      ${renderClubRow('🏆 CAMPEÓN', ch.championId, true)}
+      ${renderClubRow('🥈 Subcampeón', ch.runnerUpId, false)}
+      ${renderClubRow('Semifinalista', ch.semi1Id, false)}
+      ${renderClubRow('Semifinalista', ch.semi2Id, false)}
+    `;
+  }
+}
+</script>
+</body>
+</html>
