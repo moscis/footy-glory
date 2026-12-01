@@ -42,6 +42,9 @@
 
       <div class="flex items-center gap-2">
         <span id="host-badge" class="hidden text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">👑 Anfitrión</span>
+        <button id="btn-claim-host" onclick="claimHostRole()" class="hidden text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-2.5 py-1 rounded-md transition">
+          Tomar mando
+        </button>
         <button id="btn-host-reset" onclick="hostResetRoom()" class="hidden text-xs font-semibold text-slate-400 hover:text-rose-600 px-2 py-1 rounded transition">
           Reiniciar sala
         </button>
@@ -352,6 +355,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
+// Eliminar cualquier valor undefined antes de guardar en Firebase (evita errores silenciosos)
+function sanitizeForFirebase(obj) {
+  return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined ? null : v)));
+}
+
 // ================= ESTILOS, TÁCTICAS Y TENDENCIAS DINÁMICAS =================
 const TACTICS = ['Posesión', 'Contraataque', 'Presión alta', 'Juego directo'];
 const TRENDS = [
@@ -376,9 +384,9 @@ function getChemistry(playerStyle, club) {
 
 function rollHiddenPotential() {
   const r = Math.random();
-  if (r < 0.30) return 87 + Math.floor(Math.random() * 3);
-  if (r < 0.75) return 90 + Math.floor(Math.random() * 4);
-  return 94 + Math.floor(Math.random() * 4);
+  if (r < 0.25) return 88 + Math.floor(Math.random() * 3); // 88-90
+  if (r < 0.72) return 91 + Math.floor(Math.random() * 4); // 91-94
+  return 95 + Math.floor(Math.random() * 3);               // 95-97
 }
 
 // ================= BASE DE DATOS DE CLUBES =================
@@ -490,6 +498,7 @@ const COUNTRIES = {
   IT: { name: 'Italia', flag: '🇮🇹', power: 86 }
 };
 
+// EVENTOS CALIBRADOS (Las opciones prudentes ya no hunden tu media; las arriesgadas tienen buen retorno)
 const EVENT_POOL = [
   {
     id: 'extra_gym',
@@ -499,16 +508,16 @@ const EVENT_POOL = [
       {
         label: 'Forzar con el plan físico',
         hint: 'Buscar un salto de potencia asumiendo fatiga muscular',
-        effect: () => Math.random() < 0.62
+        effect: () => Math.random() < 0.72
           ? { ovr: 2, form: '🔥 En forma', tone: 'green', msg: 'Tu físico da un salto notable y llegas como un avión (+2 OVR).' }
-          : { ovr: -2, form: '🩹 Lesionado', tone: 'red', msg: 'Rotura fibrilar por sobrecarga: pierdes ritmo y media (-2 OVR).' }
+          : { ovr: -1, form: '🩹 Sobrecarga', tone: 'red', msg: 'Pequeña rotura por sobrecarga: pierdes algo de ritmo (-1 OVR).' }
       },
       {
         label: 'Bajar cargas y dosificar',
         hint: 'Priorizar el descanso y llegar fresco al tramo final',
-        effect: () => Math.random() < 0.72
-          ? { ovr: 0, form: '✅ Estable', tone: 'gray', msg: 'Mantienes el tono físico sin sobresaltos.' }
-          : { ovr: -1, form: '😐 Lento', tone: 'red', msg: 'Bajas un punto de explosividad por falta de carga (-1 OVR).' }
+        effect: () => Math.random() < 0.35
+          ? { ovr: 1, form: '✅ Fresco', tone: 'green', msg: 'Llegas fresquísimo al tramo decisivo y subes el nivel (+1 OVR).' }
+          : { ovr: 0, form: '✅ Estable', tone: 'gray', msg: 'Mantienes el tono físico sin sobresaltos.' }
       }
     ]
   },
@@ -520,9 +529,9 @@ const EVENT_POOL = [
       {
         label: 'Asumir los galones totales del equipo',
         hint: 'Pedir todos los balones y echarse el club a la espalda',
-        effect: () => Math.random() < 0.65
+        effect: () => Math.random() < 0.75
           ? { ovr: 3, breakCap: 2, goalsBonus: 7, form: '⚡ En trance', tone: 'green', msg: '¡TEMPORADA DE LOCURA! Rompes tus propios límites (+3 OVR y +7 goles).' }
-          : { ovr: -2, form: '💥 Fundido', tone: 'red', msg: 'La presión te devora y acabas el curso mentalmente agotado (-2 OVR).' }
+          : { ovr: -1, form: '💥 Saturado', tone: 'red', msg: 'La presión te pasa algo de factura en el tramo final (-1 OVR).' }
       },
       {
         label: 'Mantener un perfil más repartido',
@@ -537,39 +546,39 @@ const EVENT_POOL = [
     desc: 'Un gigante europeo pregunta por ti pero tu club se niega a negociar. Tu entorno te sugiere declararte en rebeldía.',
     options: [
       {
-        label: 'Plantarme y dejar de entrenar hasta que me vendan',
+        label: 'Plantarme y presionar para salir',
         hint: 'Pulso total contra la directiva y la afición',
-        effect: () => Math.random() < 0.45
+        effect: () => Math.random() < 0.55
           ? { ovr: 2, fameBonus: 20, form: '🔥 Intocable', tone: 'green', msg: 'Ganas el pulso, sales por la puerta grande y disparas tu estatus (+2 OVR).' }
-          : { ovr: -3, form: '❄️ Apartado', tone: 'red', msg: 'El club no cede y te pasas media temporada entrenando solo en la grada (-3 OVR).' }
+          : { ovr: -2, form: '❄️ Apartado', tone: 'red', msg: 'El club no cede y pasas meses entrenando aparte (-2 OVR).' }
       },
       {
         label: 'Agachar la cabeza y quedarme en silencio',
         hint: 'Aceptar tu contrato y evitar una guerra abierta',
-        effect: () => Math.random() < 0.60
+        effect: () => Math.random() < 0.75
           ? { ovr: 1, form: '✅ Profesional', tone: 'green', msg: 'Tu profesionalidad conquista al vestuario y subes tu nivel (+1 OVR).' }
-          : { ovr: -1, form: '😞 Desmotivado', tone: 'red', msg: 'Te cuesta recuperar la ilusión tras perder el tren (-1 OVR).' }
+          : { ovr: 0, form: '😐 Rutina', tone: 'gray', msg: 'Cumples tu contrato sin grandes cambios.' }
       }
     ]
   },
   {
     id: 'coach_clash',
     title: 'Cambio de libreto táctico en el vestuario',
-    desc: 'El cuerpo técnico quiere modificar el dibujo del equipo y te exige un sacrificio defensivo que limita tu ataque.',
+    desc: 'El cuerpo técnico quiere modificar el dibujo del equipo y te exige un sacrificio táctico diferente.',
     options: [
       {
         label: 'Someterme al dibujo del míster',
         hint: 'Adaptarte al colectivo aunque cambie tu rol en el campo',
-        effect: (p) => Math.random() < 0.58
+        effect: () => Math.random() < 0.70
           ? { ovr: 1, form: '✅ Adaptado', tone: 'green', msg: 'Te ganas al míster y encuentras tu hueco en el sistema (+1 OVR).' }
-          : { ovr: -1, form: '😐 Apagado', tone: 'red', msg: 'Juegas lejos del área y pierdes impacto en el juego (-1 OVR).' }
+          : { ovr: 0, form: '😐 Cumplidor', tone: 'gray', msg: 'Cumples tácticamente sin destacar en exceso.' }
       },
       {
         label: 'Mantener mi estilo libre de siempre',
         hint: 'Apostar por tu talento individual por encima del pizarrón',
-        effect: () => Math.random() < 0.48
+        effect: () => Math.random() < 0.58
           ? { ovr: 2, form: '🔥 Imparable', tone: 'green', msg: 'Decides partidos por talento puro y te vuelves intocable (+2 OVR).' }
-          : { ovr: -2, form: '❄️ Marginado', tone: 'red', msg: 'Chocas con el entrenador y pasas meses sin continuidad (-2 OVR).' }
+          : { ovr: -1, form: '❄️ Marginado', tone: 'red', msg: 'Chocas con el entrenador y pierdes continuidad (-1 OVR).' }
       }
     ]
   },
@@ -581,16 +590,14 @@ const EVENT_POOL = [
       {
         label: 'Infiltrarme y saltar al césped',
         hint: 'Arriesgar el físico para no perderte la gran noche',
-        effect: () => Math.random() < 0.38
+        effect: () => Math.random() < 0.48
           ? { ovr: 2, fameBonus: 15, form: '🔥 Héroe', tone: 'green', msg: 'Partidazo histórico jugando lesionado (+2 OVR y fama).' }
-          : { ovr: -3, form: '🩹 Recaída', tone: 'red', msg: 'Te rompes del todo y te pasas cinco meses parado (-3 OVR).' }
+          : { ovr: -2, form: '🩹 Recaída', tone: 'red', msg: 'Recaes de la lesión y te pasas meses parado (-2 OVR).' }
       },
       {
         label: 'Parar y ver el partido desde la grada',
         hint: 'Hacer caso a los médicos y proteger tu físico',
-        effect: () => Math.random() < 0.65
-          ? { ovr: 0, form: '✅ Recuperado', tone: 'gray', msg: 'Vuelves limpio y sin secuelas físicas.' }
-          : { ovr: -1, form: '🪑 Suplente', tone: 'red', msg: 'Tu sustituto lo borda y te cuesta recuperar el puesto (-1 OVR).' }
+        effect: () => ({ ovr: 0, form: '✅ Recuperado', tone: 'gray', msg: 'Vuelves limpio y sin secuelas físicas.' })
       }
     ]
   },
@@ -602,33 +609,14 @@ const EVENT_POOL = [
       {
         label: 'Aceptar la reconversión de puesto',
         hint: 'Reinventar tu juego desde otra zona del campo',
-        effect: () => Math.random() < 0.55
+        effect: () => Math.random() < 0.65
           ? { ovr: 2, breakCap: 1, assistsBonus: 6, form: '🧠 Maestro', tone: 'green', msg: '¡Acierto total! Descubres una nueva dimensión en tu juego (+2 OVR).' }
-          : { ovr: -2, form: '😕 Perdido', tone: 'red', msg: 'No encuentras tu sitio en la nueva posición (-2 OVR).' }
+          : { ovr: -1, form: '😕 Incómodo', tone: 'red', msg: 'Te cuesta adaptarte a la nueva posición (-1 OVR).' }
       },
       {
         label: 'Seguir jugando en mi sitio natural',
         hint: 'No tocar lo que ya sabes hacer',
         effect: () => ({ ovr: 0, form: '✅ Fiel', tone: 'gray', msg: 'Mantienes tu rol clásico sin cambios.' })
-      }
-    ]
-  },
-  {
-    id: 'knee_surgery',
-    title: 'Molestias crónicas en la rodilla',
-    desc: 'Arrastras líquido en el menisco. Puedes pasar por quirófano ahora o aguantar con tratamiento conservador.',
-    options: [
-      {
-        label: 'Operarme ahora y limpiar la rodilla',
-        hint: 'Perder el tramo final del curso para sanar del todo',
-        effect: () => ({ ovr: -1, form: '🩹 Postoperatorio', tone: 'red', msg: 'Te pierdes los últimos meses de competición por la operación (-1 OVR).' })
-      },
-      {
-        label: 'Aguantar infiltrado hasta verano',
-        hint: 'Forzar la articulación hasta que acabe la temporada',
-        effect: () => Math.random() < 0.52
-          ? { ovr: 1, form: '🔥 Guerrero', tone: 'green', msg: 'Aguantas toda la temporada a un nivel altísimo (+1 OVR).' }
-          : { ovr: -3, form: '🏥 Quirófano', tone: 'red', msg: 'La rodilla dice basta en plena temporada (-3 OVR).' }
       }
     ]
   },
@@ -640,14 +628,14 @@ const EVENT_POOL = [
       {
         label: 'Firmar con el superagente',
         hint: 'Impulsar tu imagen pública y contratos comerciales',
-        effect: () => Math.random() < 0.52
+        effect: () => Math.random() < 0.62
           ? { ovr: 1, fameBonus: 20, form: '🔥 Mediático', tone: 'green', msg: 'Tu nombre suena en toda Europa y creces en el campo (+1 OVR y fama).' }
-          : { ovr: -1, fameBonus: 15, form: '📰 Distraído', tone: 'red', msg: 'Tantos actos publicitarios te pasan factura sobre el césped (-1 OVR).' }
+          : { ovr: 0, fameBonus: 15, form: '📰 Mediático', tone: 'gray', msg: 'Ganas mucha fama publicitaria manteniendo tu nivel deportivo.' }
       },
       {
         label: 'Seguir con mi entorno de siempre',
         hint: 'Evitar el ruido mediático y centrarte en entrenar',
-        effect: () => Math.random() < 0.75
+        effect: () => Math.random() < 0.80
           ? { ovr: 1, form: '✅ Centrado', tone: 'green', msg: 'Sin distracciones externas, das un paso adelante (+1 OVR).' }
           : { ovr: 0, form: '😐 Rutina', tone: 'gray', msg: 'Temporada tranquila sin grandes picos de rendimiento.' }
       }
@@ -661,37 +649,14 @@ const EVENT_POOL = [
       {
         label: 'Dar un paso al frente y pedirlos',
         hint: 'Asumir la máxima responsabilidad en los momentos calientes',
-        effect: () => Math.random() < 0.58
+        effect: () => Math.random() < 0.68
           ? { ovr: 1, goalsBonus: 5, form: '🔥 Letal', tone: 'green', msg: 'Anotas casi todo desde los once metros (+1 OVR y +5 goles).' }
-          : { ovr: -2, form: '😰 Bloqueado', tone: 'red', msg: 'Fallas penaltis decisivos y te hunde la crítica (-2 OVR).' }
+          : { ovr: -1, form: '😰 Presionado', tone: 'red', msg: 'Fallas un par de penaltis clave y te pesa la crítica (-1 OVR).' }
       },
       {
         label: 'Dejar que los tire el capitán',
         hint: 'Evitar esa presión extra y centrarte en el juego abierto',
-        effect: () => Math.random() < 0.72
-          ? { ovr: 0, form: '✅ Sólido', tone: 'gray', msg: 'Cumples en tu rol habitual sin sobresaltos.' }
-          : { ovr: -1, form: '😐 Tibio', tone: 'red', msg: 'La prensa te acusa de esconderte en los días clave (-1 OVR).' }
-      }
-    ]
-  },
-  {
-    id: 'nightlife_rumor',
-    title: 'Portada en la prensa rosa',
-    desc: 'Te cazan saliendo de fiesta tras una derrota dolorosa del equipo. El vestuario y la grada están muy enfadados.',
-    options: [
-      {
-        label: 'Pedir perdón y aceptar multa interna',
-        hint: 'Agachar la cabeza y tratar de reconducir la situación',
-        effect: () => Math.random() < 0.55
-          ? { ovr: 0, form: '✅ Comprometido', tone: 'gray', msg: 'Zanjas la polémica a base de entrenar en silencio.' }
-          : { ovr: -1, form: '🪑 Castigado', tone: 'red', msg: 'El club te deja varias jornadas en la grada (-1 OVR).' }
-      },
-      {
-        label: 'Desafiar a la prensa y seguir a lo mío',
-        hint: 'Responder únicamente cuando salgas al campo',
-        effect: () => Math.random() < 0.38
-          ? { ovr: 1, fameBonus: 15, form: '🔥 Icono', tone: 'green', msg: 'Callas bocas con exhibiciones en el césped (+1 OVR).' }
-          : { ovr: -2, form: '❄️ Desconectado', tone: 'red', msg: 'Pierdes el foco competitivo y bajas el nivel (-2 OVR).' }
+        effect: () => ({ ovr: 0, form: '✅ Sólido', tone: 'gray', msg: 'Cumples en tu rol habitual sin sobresaltos.' })
       }
     ]
   }
@@ -723,18 +688,23 @@ const REGEN_NAMES = [
   { name: 'S. Valdés', country: 'AR', clubId: 'rma' }
 ];
 
-// ================= ESTADO LOCAL Y DE SALA =================
-const MY_UID = 'u_' + Math.random().toString(36).substring(2, 10);
+// ================= ESTADO LOCAL Y DE SALA (UID persistente) =================
+let savedUid = localStorage.getItem('footy_glory_uid');
+if (!savedUid) {
+  savedUid = 'u_' + Math.random().toString(36).substring(2, 10);
+  localStorage.setItem('footy_glory_uid', savedUid);
+}
+const MY_UID = savedUid;
+
 let state = {
   roomCode: null,
   isHost: false,
+  isSimulating: false,
   selectedStyle: 'Killer',
   rightTab: 'bdo',
   usedEventIds: [],
   forcedReleaseMsg: null,
   lastEventOutcome: null,
-  lastGoalsBonus: 0,
-  lastAssistsBonus: 0,
   pendingStep: 'ready',
   currentOffers: [],
   currentEvent: null,
@@ -796,47 +766,64 @@ function showLobbyError(msg) {
 
 // ================= CONEXIÓN CON FIREBASE =================
 window.createOnlineRoom = async function() {
-  const code = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const initialDynamics = buildClubDynamicsMap(true);
-  applyClubDynamicsMap(initialDynamics);
+  try {
+    const code = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const initialDynamics = buildClubDynamicsMap(true);
+    applyClubDynamicsMap(initialDynamics);
 
-  const initialRoom = {
-    code,
-    hostUid: MY_UID,
-    year: 2026,
-    clubDynamics: initialDynamics,
-    bdoHistoryCount: {},
-    lastBdoTop: [],
-    lastChampionsSummary: null,
-    leagueChampions: {},
-    leagueTablesByLeague: {},
-    players: {}
-  };
+    const initialRoom = sanitizeForFirebase({
+      code,
+      hostUid: MY_UID,
+      year: 2026,
+      clubDynamics: initialDynamics,
+      bdoHistoryCount: {},
+      lastBdoTop: [],
+      lastChampionsSummary: null,
+      leagueChampions: {},
+      leagueTablesByLeague: {},
+      players: {}
+    });
 
-  await set(ref(db, `rooms/${code}`), initialRoom);
-  state.roomCode = code;
-  state.isHost = true;
-  enterSetupScreen(code);
-  listenToRoom(code);
+    await set(ref(db, `rooms/${code}`), initialRoom);
+    state.roomCode = code;
+    state.isHost = true;
+    enterSetupScreen(code);
+    listenToRoom(code);
+  } catch (err) {
+    showLobbyError('Error al conectar con Firebase: ' + err.message);
+  }
 };
 
 window.joinOnlineRoom = async function() {
-  const code = document.getElementById('input-room-code').value.trim().toUpperCase();
-  if (!code || code.length < 3) {
-    showLobbyError('Introduce un código de sala válido.');
-    return;
+  try {
+    const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+    if (!code || code.length < 3) {
+      showLobbyError('Introduce un código de sala válido.');
+      return;
+    }
+    const snap = await get(ref(db, `rooms/${code}`));
+    if (!snap.exists()) {
+      showLobbyError(`No existe ninguna sala con el código "${code}".`);
+      return;
+    }
+    const data = snap.val();
+    applyClubDynamicsMap(data.clubDynamics);
+    state.roomCode = code;
+    state.isHost = (data.hostUid === MY_UID);
+    enterSetupScreen(code);
+    listenToRoom(code);
+
+    // Si el jugador ya existía en esa sala (por ejemplo tras recargar F5), entrar directo al tablero
+    if (data.players && data.players[MY_UID]) {
+      document.getElementById('screen-setup-1').classList.add('hidden');
+      document.getElementById('screen-game').classList.remove('hidden');
+      document.getElementById('header-year-badge').classList.remove('hidden');
+      document.getElementById('room-players-bar').classList.remove('hidden');
+      document.getElementById('room-players-bar').classList.add('flex');
+    }
+  } catch (err) {
+    showLobbyError('Error al entrar en la sala: ' + err.message);
   }
-  const snap = await get(ref(db, `rooms/${code}`));
-  if (!snap.exists()) {
-    showLobbyError(`No existe ninguna sala con el código "${code}".`);
-    return;
-  }
-  const data = snap.val();
-  applyClubDynamicsMap(data.clubDynamics);
-  state.roomCode = code;
-  state.isHost = (data.hostUid === MY_UID);
-  enterSetupScreen(code);
-  listenToRoom(code);
 };
 
 function enterSetupScreen(code) {
@@ -855,6 +842,11 @@ window.copyRoomCode = function() {
   setTimeout(() => { badge.textContent = `Sala #${state.roomCode} 📋`; }, 1500);
 };
 
+window.claimHostRole = async function() {
+  if (!state.roomCode) return;
+  await update(ref(db, `rooms/${state.roomCode}`), { hostUid: MY_UID });
+};
+
 function listenToRoom(code) {
   onValue(ref(db, `rooms/${code}`), (snap) => {
     if (!snap.exists()) {
@@ -865,7 +857,13 @@ function listenToRoom(code) {
     const prevYear = state.roomData ? state.roomData.year : 2026;
     state.roomData = snap.val();
     state.isHost = (state.roomData.hostUid === MY_UID);
+    state.isSimulating = false;
     applyClubDynamicsMap(state.roomData.clubDynamics);
+
+    // Mostrar controles de anfitrión o botón para reclamar mando
+    document.getElementById('host-badge').classList.toggle('hidden', !state.isHost);
+    document.getElementById('btn-host-reset').classList.toggle('hidden', !state.isHost);
+    document.getElementById('btn-claim-host').classList.toggle('hidden', state.isHost);
 
     const myPlayer = state.roomData.players ? state.roomData.players[MY_UID] : null;
     if (!myPlayer) return;
@@ -914,7 +912,7 @@ window.goToContractStep = function() {
   const style = state.selectedStyle;
 
   const age = 16 + Math.floor(Math.random() * 3);
-  const ovr = 58 + Math.floor(Math.random() * 6);
+  const ovr = 59 + Math.floor(Math.random() * 5);
   const curveRoll = Math.random();
   const curve = curveRoll < 0.20 ? 'late' : (curveRoll < 0.40 ? 'early' : 'standard');
   const potentialCap = rollHiddenPotential();
@@ -1006,17 +1004,13 @@ window.signInitialClub = async function(clubId) {
   p.academyYears = (club.isAcademy || club.isCollege) ? 1 : 0;
   p.ready = true;
 
-  await set(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), p);
+  await set(ref(db, `rooms/${state.roomCode}/players/${MY_UID}`), sanitizeForFirebase(p));
 
   document.getElementById('screen-setup-2').classList.add('hidden');
   document.getElementById('screen-game').classList.remove('hidden');
   document.getElementById('header-year-badge').classList.remove('hidden');
   document.getElementById('room-players-bar').classList.remove('hidden');
   document.getElementById('room-players-bar').classList.add('flex');
-  if (state.isHost) {
-    document.getElementById('host-badge').classList.remove('hidden');
-    document.getElementById('btn-host-reset').classList.remove('hidden');
-  }
   state.pendingStep = 'ready';
 };
 
@@ -1072,7 +1066,7 @@ async function prepareTurnForMe(p) {
   }
 
   const availableEvents = EVENT_POOL.filter(e => !state.usedEventIds.includes(e.id));
-  if (availableEvents.length > 0 && Math.random() < 0.68) {
+  if (availableEvents.length > 0 && Math.random() < 0.58) {
     const ev = availableEvents[Math.floor(Math.random() * availableEvents.length)];
     state.usedEventIds.push(ev.id);
     state.currentEvent = ev;
@@ -1217,7 +1211,7 @@ window.chooseEventOption = async function(idx) {
 
   let newCap = p.potentialCap || 92;
   if (res.breakCap) newCap = Math.min(98, newCap + res.breakCap);
-  const newOvr = Math.max(55, Math.min(newCap, p.ovr + (res.ovr || 0)));
+  const newOvr = Math.max(58, Math.min(newCap, p.ovr + (res.ovr || 0)));
   const newFame = Math.min(100, p.fame + (res.fameBonus || 0));
 
   state.lastEventOutcome = { msg: res.msg, tone: res.tone || 'gray' };
@@ -1242,286 +1236,311 @@ window.retirePlayerNow = async function() {
   });
 };
 
-// ================= SIMULACIÓN DE TEMPORADA (SOLO ANFITRIÓN) =================
+// ================= SIMULACIÓN DE TEMPORADA (BLINDADA) =================
 window.simulateSeasonOnline = async function() {
-  if (!state.isHost) return;
-  const room = state.roomData;
-  const year = room.year;
-  const playersMap = JSON.parse(JSON.stringify(room.players || {}));
-  const playerList = Object.values(playersMap);
+  if (!state.roomCode || state.isSimulating) return;
+  state.isSimulating = true;
 
-  const nextDynamics = buildClubDynamicsMap(false);
-  applyClubDynamicsMap(nextDynamics);
+  // Feedback inmediato en el botón para evitar dobles clics
+  const btn = document.getElementById('btn-play-season');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳ Simulando temporada...</span>';
+  }
 
-  // 1. Progresión individual de cada jugador conectado
-  playerList.forEach(entity => {
-    if (entity.retired) return;
-    const club = getClub(entity.clubId);
-    const chem = getChemistry(entity.style, club);
-    const cap = entity.potentialCap || 91;
-    if (club.isAcademy || club.isCollege) entity.academyYears = (entity.academyYears || 0) + 1;
+  try {
+    // Leemos el estado más reciente directo de Firebase antes de simular
+    const snap = await get(ref(db, `rooms/${state.roomCode}`));
+    if (!snap.exists()) return;
+    const room = snap.val();
+    const year = room.year;
+    const playersMap = JSON.parse(JSON.stringify(room.players || {}));
+    const playerList = Object.values(playersMap);
 
-    let delta = 0;
-    let specialNews = null;
+    const nextDynamics = buildClubDynamicsMap(false);
+    applyClubDynamicsMap(nextDynamics);
 
-    if (entity.age <= 22) {
-      if (club.isAcademy || club.isCollege) {
-        delta = 4 + Math.floor(Math.random() * 2);
-      } else if (club.stars >= 4.5 && entity.ovr < 81) {
-        if (Math.random() < 0.30) {
-          delta = 3;
-          specialNews = `💥 ¡IRRUPCIÓN! ${entity.name} rompe la puerta en ${club.name} y se hace titular (+3 OVR).`;
+    // 1. Progresión individual reequilibrada (evita estancamientos en 76 OVR)
+    playerList.forEach(entity => {
+      if (entity.retired) return;
+      const club = getClub(entity.clubId);
+      const chem = getChemistry(entity.style, club);
+      const cap = entity.potentialCap || 92;
+      if (club.isAcademy || club.isCollege) entity.academyYears = (entity.academyYears || 0) + 1;
+
+      let delta = 0;
+      let specialNews = null;
+
+      if (entity.age <= 23) {
+        if (club.isAcademy || club.isCollege) {
+          delta = 4 + Math.floor(Math.random() * 2); // +4 o +5
+        } else if (club.stars >= 4.5 && entity.ovr < 80) {
+          if (Math.random() < 0.45) {
+            delta = 3;
+            specialNews = `💥 ¡IRRUPCIÓN! ${entity.name} rompe la puerta en ${club.name} y se hace titular (+3 OVR).`;
+          } else {
+            delta = 2; // Suelo garantizado de +2 para no quedarse atascado
+            specialNews = `📈 ${entity.name} suma minutos de calidad en ${club.name} (+2 OVR).`;
+          }
         } else {
-          delta = Math.random() < 0.5 ? 0 : 1;
-          specialNews = `🪑 Poco protagonismo de ${entity.name} en ${club.name}; su progresión se frena.`;
+          delta = (entity.curve === 'early' ? 4 : 3) + Math.floor(Math.random() * 2); // +3 a +5
+        }
+      } else if (entity.age <= 30) {
+        if (entity.curve === 'late' && !entity.latePeakTriggered && entity.age >= 25 && entity.ovr < cap - 2) {
+          entity.latePeakTriggered = true;
+          delta = 4;
+          specialNews = `🚀 ¡PRIME TARDÍO! A sus ${entity.age} años, ${entity.name} explota futbolísticamente (+4 OVR).`;
+        } else if (entity.ovr < 82) {
+          // Efecto rebote si un jugador joven/prime cayó por debajo de 82
+          delta = 2;
+        } else if (entity.ovr < cap) {
+          delta = Math.random() < 0.78 ? 1 : 0;
+        } else {
+          delta = 0;
         }
       } else {
-        delta = (entity.curve === 'early' ? 3 : 2) + Math.floor(Math.random() * 2);
+        const declineStart = entity.curve === 'late' ? 33 : (entity.curve === 'early' ? 30 : 31);
+        if (entity.age >= declineStart) {
+          delta = -(1 + Math.floor(Math.random() * 3));
+          if (club.isRetirement) delta -= 1;
+        }
       }
-    } else if (entity.age <= 30) {
-      if (entity.curve === 'late' && !entity.latePeakTriggered && entity.age >= 26 && entity.ovr < cap - 2) {
-        entity.latePeakTriggered = true;
-        delta = 3 + Math.floor(Math.random() * 2);
-        specialNews = `🚀 ¡PRIME TARDÍO! A sus ${entity.age} años, ${entity.name} explota futbolísticamente (+${delta} OVR).`;
-      } else if (entity.ovr < cap) {
-        delta = Math.random() < 0.72 ? 1 : 0;
-      } else {
-        delta = 0;
+
+      if (delta > 0 && chem.status === 'good' && club.trend.id === 'up' && entity.ovr < cap && Math.random() < 0.45) {
+        delta += 1;
       }
-    } else {
-      const declineStart = entity.curve === 'late' ? 33 : (entity.curve === 'early' ? 30 : 31);
-      if (entity.age >= declineStart) {
-        delta = -(1 + Math.floor(Math.random() * 3));
-        if (club.isRetirement) delta -= 1;
-      }
-    }
 
-    if (delta > 0 && chem.status === 'good' && club.trend.id === 'up' && entity.ovr < cap && Math.random() < 0.45) {
-      delta += 1;
-    }
+      const maxAllowed = entity.age <= 30 ? cap : entity.ovr;
+      entity.ovr = Math.max(58, Math.min(maxAllowed, entity.ovr + delta));
+      entity.age += 1;
+      entity.lastSpecialNews = specialNews;
+    });
 
-    const maxAllowed = entity.age <= 30 ? cap : entity.ovr;
-    entity.ovr = Math.max(55, Math.min(maxAllowed, entity.ovr + delta));
-    entity.age += 1;
-    entity.lastSpecialNews = specialNews;
-  });
+    // 2. Ligas Nacionales
+    const activeHumans = playerList.filter(e => !e.retired);
+    const leagues = ['LaLiga', 'Premier League', 'Bundesliga', 'Serie A', 'Ligue 1', 'Primeira Liga', 'Eredivisie'];
+    const leagueChampions = {};
+    const leagueTablesByLeague = {};
 
-  // 2. Ligas Nacionales
-  const activeHumans = playerList.filter(e => !e.retired);
-  const leagues = ['LaLiga', 'Premier League', 'Bundesliga', 'Serie A', 'Ligue 1', 'Primeira Liga', 'Eredivisie'];
-  const leagueChampions = {};
-  const leagueTablesByLeague = {};
+    leagues.forEach(lg => {
+      const lgClubs = CLUBS.filter(c => c.league === lg && !c.isAcademy && !c.isCollege);
+      const scored = lgClubs.map(c => {
+        let power = c.stars * 11 * c.trend.bonus + (Math.random() * 34 - 17);
+        activeHumans.filter(e => e.clubId === c.id).forEach(e => {
+          const chem = getChemistry(e.style, c);
+          const styleTeamBonus = e.style === 'Asociativo' ? 0.70 : (e.style === 'Todocampista' ? 0.55 : 0.40);
+          const starImpact = Math.max(0, e.ovr - 77) * styleTeamBonus * chem.mult;
+          power += starImpact;
+        });
+        return { club: c, power };
+      }).sort((a, b) => b.power - a.power);
 
-  leagues.forEach(lg => {
-    const lgClubs = CLUBS.filter(c => c.league === lg && !c.isAcademy && !c.isCollege);
-    const scored = lgClubs.map(c => {
-      let power = c.stars * 11 * c.trend.bonus + (Math.random() * 34 - 17);
+      if (scored.length > 0) leagueChampions[lg] = scored[0].club.id;
+
+      leagueTablesByLeague[lg] = scored.map((item, idx) => ({
+        pos: idx + 1,
+        clubId: item.club.id,
+        pts: Math.max(40, Math.round(90 - idx * (42 / Math.max(1, scored.length - 1)) + (Math.random() * 4 - 2)))
+      }));
+    });
+
+    // 3. Champions League
+    const uclCandidates = CLUBS.filter(c => !c.isAcademy && !c.isCollege && !c.isRetirement && c.league !== 'Segunda' && c.stars >= 3.5);
+    const uclScored = uclCandidates.map(c => {
+      let power = c.stars * 13 * c.trend.bonus + (Math.random() * 36 - 18);
       activeHumans.filter(e => e.clubId === c.id).forEach(e => {
         const chem = getChemistry(e.style, c);
-        const styleTeamBonus = e.style === 'Asociativo' ? 0.70 : (e.style === 'Todocampista' ? 0.55 : 0.40);
-        const starImpact = Math.max(0, e.ovr - 77) * styleTeamBonus * chem.mult;
+        const styleTeamBonus = e.style === 'Asociativo' ? 0.80 : (e.style === 'Todocampista' ? 0.65 : 0.50);
+        const starImpact = Math.max(0, e.ovr - 79) * styleTeamBonus * chem.mult;
         power += starImpact;
       });
       return { club: c, power };
     }).sort((a, b) => b.power - a.power);
 
-    if (scored.length > 0) leagueChampions[lg] = scored[0].club.id;
+    const uclTop4 = uclScored.slice(0, 4).map(x => x.club);
+    const uclChampionId = uclTop4[0].id;
+    const uclRunnerUpId = uclTop4[1].id;
 
-    leagueTablesByLeague[lg] = scored.map((item, idx) => ({
-      pos: idx + 1,
-      clubId: item.club.id,
-      pts: Math.max(40, Math.round(90 - idx * (42 / Math.max(1, scored.length - 1)) + (Math.random() * 4 - 2)))
-    }));
-  });
-
-  // 3. Champions League
-  const uclCandidates = CLUBS.filter(c => !c.isAcademy && !c.isCollege && !c.isRetirement && c.league !== 'Segunda' && c.stars >= 3.5);
-  const uclScored = uclCandidates.map(c => {
-    let power = c.stars * 13 * c.trend.bonus + (Math.random() * 36 - 18);
-    activeHumans.filter(e => e.clubId === c.id).forEach(e => {
-      const chem = getChemistry(e.style, c);
-      const styleTeamBonus = e.style === 'Asociativo' ? 0.80 : (e.style === 'Todocampista' ? 0.65 : 0.50);
-      const starImpact = Math.max(0, e.ovr - 79) * styleTeamBonus * chem.mult;
-      power += starImpact;
-    });
-    return { club: c, power };
-  }).sort((a, b) => b.power - a.power);
-
-  const uclTop4 = uclScored.slice(0, 4).map(x => x.club);
-  const uclChampionId = uclTop4[0].id;
-  const uclRunnerUpId = uclTop4[1].id;
-
-  const championsSummary = {
-    championId: uclTop4[0].id,
-    runnerUpId: uclTop4[1].id,
-    semi1Id: uclTop4[2].id,
-    semi2Id: uclTop4[3].id
-  };
-
-  // 4. Torneo de Selecciones cada 4 años
-  const isIntlYear = (year - 2026) % 4 === 0;
-  let intlWinnerCountry = null;
-  let intlTournamentName = (year % 4 === 2) ? 'Mundial' : 'Eurocopa / Copa América';
-  if (isIntlYear) {
-    const cKeys = Object.keys(COUNTRIES);
-    const cScored = cKeys.map(k => ({
-      code: k,
-      power: COUNTRIES[k].power + (Math.random() * 20 - 10)
-    })).sort((a, b) => b.power - a.power);
-    intlWinnerCountry = cScored[0].code;
-  }
-
-  // 5. Estadísticas individuales de todos los jugadores
-  const contenders = [];
-
-  playerList.forEach(entity => {
-    if (entity.retired) return;
-    const club = getClub(entity.clubId);
-    const chem = getChemistry(entity.style, club);
-    const streak = (0.82 + Math.random() * 0.40) * chem.mult;
-    const apps = (club.isAcademy || club.isCollege)
-      ? (28 + Math.floor(Math.random() * 8))
-      : (42 + Math.floor(Math.random() * 14) + (entity.style === 'Todocampista' ? 3 : 0));
-    const levelFactor = Math.max(0.35, (entity.ovr - 52) / 40);
-
-    let goals = 0;
-    let assists = 0;
-    const gBonus = entity.goalsBonus || 0;
-    const aBonus = entity.assistsBonus || 0;
-
-    if (entity.style === 'Killer') {
-      goals = Math.round((12 + levelFactor * 22) * streak) + gBonus;
-      assists = Math.round((4 + levelFactor * 6) * streak) + aBonus;
-    } else if (entity.style === 'Regateador') {
-      goals = Math.round((10 + levelFactor * 17) * streak) + gBonus;
-      assists = Math.round((9 + levelFactor * 15) * streak) + aBonus;
-    } else if (entity.style === 'Asociativo') {
-      goals = Math.round((6 + levelFactor * 10) * streak) + gBonus;
-      assists = Math.round((13 + levelFactor * 20) * streak) + aBonus;
-    } else {
-      goals = Math.round((9 + levelFactor * 15) * streak) + gBonus;
-      assists = Math.round((9 + levelFactor * 14) * streak) + aBonus;
-    }
-
-    entity.goalsBonus = 0;
-    entity.assistsBonus = 0;
-
-    const wonLeague = !club.isCollege && !club.isAcademy && leagueChampions[club.league] === club.id;
-    const wonUcl = !club.isCollege && !club.isAcademy && uclChampionId === club.id;
-    const wonIntl = isIntlYear && intlWinnerCountry === entity.country && entity.ovr >= 78;
-
-    const yearTitles = [];
-    if (wonUcl) { entity.trophies.ucl++; yearTitles.push('🏆 Champions'); }
-    if (wonLeague) { entity.trophies.league++; yearTitles.push(`🛡️ ${club.league}`); }
-    if (wonIntl) { entity.trophies.intl++; yearTitles.push(`🌍 ${intlTournamentName}`); }
-
-    entity.apps += apps;
-    entity.goals += goals;
-    entity.assists += assists;
-    const lgWeight = club.leagueWeight || 10;
-    const fameMult = entity.style === 'Regateador' ? 1.25 : 1.0;
-    entity.fame = Math.min(100, entity.fame + Math.round(((wonUcl ? 15 : 0) + (wonLeague ? Math.round(lgWeight / 2.5) : 0) + (wonIntl ? 20 : 0) + Math.round(goals / 8)) * fameMult));
-
-    entity.lastSeasonStats = {
-      apps,
-      goals,
-      assists,
-      yearTitles,
-      wonBdo: false,
-      intlWinnerCountry: isIntlYear ? intlWinnerCountry : null,
-      intlTournamentName,
-      uclChampionId,
-      uclRunnerUpId
+    const championsSummary = {
+      championId: uclTop4[0].id,
+      runnerUpId: uclTop4[1].id,
+      semi1Id: uclTop4[2].id,
+      semi2Id: uclTop4[3].id
     };
 
-    if (!club.isAcademy && !club.isCollege && club.league !== 'Segunda' && !club.isRetirement && entity.ovr >= 80) {
-      const styleBonus = (entity.style === 'Asociativo' || entity.style === 'Todocampista') ? 6 : 0;
-      const score = goals * 1.4 + assists * 1.3 + entity.ovr * 0.65 + styleBonus + (wonUcl ? 46 : 0) + (wonLeague ? lgWeight : 0) + (wonIntl ? 60 : 0);
-      contenders.push({
-        uid: entity.uid,
-        name: entity.name,
-        clubId: club.id,
+    // 4. Torneo de Selecciones cada 4 años
+    const isIntlYear = (year - 2026) % 4 === 0;
+    let intlWinnerCountry = null;
+    let intlTournamentName = (year % 4 === 2) ? 'Mundial' : 'Eurocopa / Copa América';
+    if (isIntlYear) {
+      const cKeys = Object.keys(COUNTRIES);
+      const cScored = cKeys.map(k => ({
+        code: k,
+        power: COUNTRIES[k].power + (Math.random() * 20 - 10)
+      })).sort((a, b) => b.power - a.power);
+      intlWinnerCountry = cScored[0].code;
+    }
+
+    // 5. Estadísticas individuales de todos los jugadores
+    const contenders = [];
+
+    playerList.forEach(entity => {
+      if (entity.retired) return;
+      const club = getClub(entity.clubId);
+      const chem = getChemistry(entity.style, club);
+      const streak = (0.82 + Math.random() * 0.40) * chem.mult;
+      const apps = (club.isAcademy || club.isCollege)
+        ? (28 + Math.floor(Math.random() * 8))
+        : (42 + Math.floor(Math.random() * 14) + (entity.style === 'Todocampista' ? 3 : 0));
+      const levelFactor = Math.max(0.35, (entity.ovr - 52) / 40);
+
+      let goals = 0;
+      let assists = 0;
+      const gBonus = entity.goalsBonus || 0;
+      const aBonus = entity.assistsBonus || 0;
+
+      if (entity.style === 'Killer') {
+        goals = Math.round((12 + levelFactor * 22) * streak) + gBonus;
+        assists = Math.round((4 + levelFactor * 6) * streak) + aBonus;
+      } else if (entity.style === 'Regateador') {
+        goals = Math.round((10 + levelFactor * 17) * streak) + gBonus;
+        assists = Math.round((9 + levelFactor * 15) * streak) + aBonus;
+      } else if (entity.style === 'Asociativo') {
+        goals = Math.round((6 + levelFactor * 10) * streak) + gBonus;
+        assists = Math.round((13 + levelFactor * 20) * streak) + aBonus;
+      } else {
+        goals = Math.round((9 + levelFactor * 15) * streak) + gBonus;
+        assists = Math.round((9 + levelFactor * 14) * streak) + aBonus;
+      }
+
+      entity.goalsBonus = 0;
+      entity.assistsBonus = 0;
+      if (!entity.trophies) entity.trophies = { bdo: 0, intl: 0, ucl: 0, league: 0, goldenBoot: 0 };
+
+      const wonLeague = !club.isCollege && !club.isAcademy && leagueChampions[club.league] === club.id;
+      const wonUcl = !club.isCollege && !club.isAcademy && uclChampionId === club.id;
+      const wonIntl = isIntlYear && intlWinnerCountry === entity.country && entity.ovr >= 78;
+
+      const yearTitles = [];
+      if (wonUcl) { entity.trophies.ucl = (entity.trophies.ucl || 0) + 1; yearTitles.push('🏆 Champions'); }
+      if (wonLeague) { entity.trophies.league = (entity.trophies.league || 0) + 1; yearTitles.push(`🛡️ ${club.league}`); }
+      if (wonIntl) { entity.trophies.intl = (entity.trophies.intl || 0) + 1; yearTitles.push(`🌍 ${intlTournamentName}`); }
+
+      entity.apps = (entity.apps || 0) + apps;
+      entity.goals = (entity.goals || 0) + goals;
+      entity.assists = (entity.assists || 0) + assists;
+      const lgWeight = club.leagueWeight || 10;
+      const fameMult = entity.style === 'Regateador' ? 1.25 : 1.0;
+      entity.fame = Math.min(100, (entity.fame || 5) + Math.round(((wonUcl ? 15 : 0) + (wonLeague ? Math.round(lgWeight / 2.5) : 0) + (wonIntl ? 20 : 0) + Math.round(goals / 8)) * fameMult));
+
+      entity.lastSeasonStats = {
         apps,
         goals,
         assists,
-        titles: yearTitles,
-        score,
-        isHuman: true
+        yearTitles,
+        wonBdo: false,
+        intlWinnerCountry: isIntlYear ? intlWinnerCountry : null,
+        intlTournamentName,
+        uclChampionId,
+        uclRunnerUpId
+      };
+
+      if (!club.isAcademy && !club.isCollege && club.league !== 'Segunda' && !club.isRetirement && entity.ovr >= 80) {
+        const styleBonus = (entity.style === 'Asociativo' || entity.style === 'Todocampista') ? 6 : 0;
+        const score = goals * 1.4 + assists * 1.3 + entity.ovr * 0.65 + styleBonus + (wonUcl ? 46 : 0) + (wonLeague ? lgWeight : 0) + (wonIntl ? 60 : 0);
+        contenders.push({
+          uid: entity.uid,
+          name: entity.name,
+          clubId: club.id,
+          apps,
+          goals,
+          assists,
+          titles: yearTitles,
+          score,
+          isHuman: true
+        });
+      }
+    });
+
+    // 6. Estrellas IA y Regens
+    AI_STARS.forEach(ai => {
+      const effectiveOvr = year <= ai.peakEnd ? ai.ovr : ai.ovr - (year - ai.peakEnd) * 2;
+      if (effectiveOvr >= 82) {
+        const club = getClub(ai.clubId);
+        const streak = 0.85 + Math.random() * 0.35;
+        const goals = Math.round((15 + (effectiveOvr - 80) * 2.1) * streak);
+        const assists = Math.round((8 + (effectiveOvr - 80) * 1.3) * streak);
+        const apps = 46 + Math.floor(Math.random() * 10);
+        const wonUcl = uclChampionId === club.id;
+        const wonLeague = leagueChampions[club.league] === club.id;
+        const wonIntl = isIntlYear && intlWinnerCountry === ai.country;
+        const titles = [];
+        if (wonUcl) titles.push('🏆 Champions');
+        if (wonLeague) titles.push('🛡️ Liga');
+        if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
+
+        const score = goals * 1.4 + assists * 1.3 + effectiveOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
+        contenders.push({ uid: null, name: ai.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
+      }
+    });
+
+    if (year >= 2033) {
+      REGEN_NAMES.forEach((rg, idx) => {
+        const regenOvr = Math.min(93, 84 + Math.floor((year - 2033) * 0.7) + (idx % 3));
+        const club = getClub(rg.clubId);
+        const streak = 0.85 + Math.random() * 0.35;
+        const goals = Math.round((15 + (regenOvr - 80) * 2.0) * streak);
+        const assists = Math.round((9 + (regenOvr - 80) * 1.3) * streak);
+        const apps = 48 + Math.floor(Math.random() * 8);
+        const wonUcl = uclChampionId === club.id;
+        const wonLeague = leagueChampions[club.league] === club.id;
+        const wonIntl = isIntlYear && intlWinnerCountry === rg.country;
+        const titles = [];
+        if (wonUcl) titles.push('🏆 Champions');
+        if (wonLeague) titles.push('🛡️ Liga');
+        if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
+
+        const score = goals * 1.4 + assists * 1.3 + regenOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
+        contenders.push({ uid: null, name: rg.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
       });
     }
-  });
 
-  // 6. Estrellas IA y Regens
-  AI_STARS.forEach(ai => {
-    const effectiveOvr = year <= ai.peakEnd ? ai.ovr : ai.ovr - (year - ai.peakEnd) * 2;
-    if (effectiveOvr >= 82) {
-      const club = getClub(ai.clubId);
-      const streak = 0.85 + Math.random() * 0.35;
-      const goals = Math.round((15 + (effectiveOvr - 80) * 2.1) * streak);
-      const assists = Math.round((8 + (effectiveOvr - 80) * 1.3) * streak);
-      const apps = 46 + Math.floor(Math.random() * 10);
-      const wonUcl = uclChampionId === club.id;
-      const wonLeague = leagueChampions[club.league] === club.id;
-      const wonIntl = isIntlYear && intlWinnerCountry === ai.country;
-      const titles = [];
-      if (wonUcl) titles.push('🏆 Champions');
-      if (wonLeague) titles.push('🛡️ Liga');
-      if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
+    contenders.sort((a, b) => b.score - a.score);
 
-      const score = goals * 1.4 + assists * 1.3 + effectiveOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
-      contenders.push({ uid: null, name: ai.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
+    const bdoHistoryCount = { ...(room.bdoHistoryCount || {}) };
+    if (contenders.length > 0) {
+      const winner = contenders[0];
+      bdoHistoryCount[winner.name] = (bdoHistoryCount[winner.name] || 0) + 1;
+      if (winner.isHuman && winner.uid && playersMap[winner.uid]) {
+        playersMap[winner.uid].trophies.bdo = (playersMap[winner.uid].trophies.bdo || 0) + 1;
+        playersMap[winner.uid].lastSeasonStats.wonBdo = true;
+      }
+
+      const topScorer = [...contenders].sort((a, b) => b.goals - a.goals)[0];
+      if (topScorer && topScorer.isHuman && topScorer.uid && playersMap[topScorer.uid]) {
+        playersMap[topScorer.uid].trophies.goldenBoot = (playersMap[topScorer.uid].trophies.goldenBoot || 0) + 1;
+      }
     }
-  });
 
-  if (year >= 2033) {
-    REGEN_NAMES.forEach((rg, idx) => {
-      const regenOvr = Math.min(93, 84 + Math.floor((year - 2033) * 0.7) + (idx % 3));
-      const club = getClub(rg.clubId);
-      const streak = 0.85 + Math.random() * 0.35;
-      const goals = Math.round((15 + (regenOvr - 80) * 2.0) * streak);
-      const assists = Math.round((9 + (regenOvr - 80) * 1.3) * streak);
-      const apps = 48 + Math.floor(Math.random() * 8);
-      const wonUcl = uclChampionId === club.id;
-      const wonLeague = leagueChampions[club.league] === club.id;
-      const wonIntl = isIntlYear && intlWinnerCountry === rg.country;
-      const titles = [];
-      if (wonUcl) titles.push('🏆 Champions');
-      if (wonLeague) titles.push('🛡️ Liga');
-      if (wonIntl) titles.push(`🌍 ${intlTournamentName}`);
-
-      const score = goals * 1.4 + assists * 1.3 + regenOvr * 0.65 + (wonUcl ? 46 : 0) + (wonLeague ? (club.leagueWeight || 18) : 0) + (wonIntl ? 60 : 0);
-      contenders.push({ uid: null, name: rg.name, clubId: club.id, apps, goals, assists, titles, score, isHuman: false });
+    const payload = sanitizeForFirebase({
+      hostUid: MY_UID,
+      year: year + 1,
+      clubDynamics: nextDynamics,
+      bdoHistoryCount,
+      lastBdoTop: contenders.slice(0, 20),
+      lastChampionsSummary: championsSummary,
+      leagueChampions,
+      leagueTablesByLeague,
+      players: playersMap
     });
+
+    await update(ref(db, `rooms/${state.roomCode}`), payload);
+  } catch (err) {
+    console.error('Error al simular temporada:', err);
+    alert('Hubo un problema al guardar la temporada en Firebase: ' + err.message);
+    state.isSimulating = false;
+    renderActionPanel();
   }
-
-  contenders.sort((a, b) => b.score - a.score);
-
-  const bdoHistoryCount = { ...(room.bdoHistoryCount || {}) };
-  if (contenders.length > 0) {
-    const winner = contenders[0];
-    bdoHistoryCount[winner.name] = (bdoHistoryCount[winner.name] || 0) + 1;
-    if (winner.isHuman && winner.uid && playersMap[winner.uid]) {
-      playersMap[winner.uid].trophies.bdo += 1;
-      playersMap[winner.uid].lastSeasonStats.wonBdo = true;
-    }
-
-    const topScorer = [...contenders].sort((a, b) => b.goals - a.goals)[0];
-    if (topScorer && topScorer.isHuman && topScorer.uid && playersMap[topScorer.uid]) {
-      playersMap[topScorer.uid].trophies.goldenBoot += 1;
-    }
-  }
-
-  // Guardar estado actualizado en Firebase para toda la sala
-  await update(ref(db, `rooms/${state.roomCode}`), {
-    year: year + 1,
-    clubDynamics: nextDynamics,
-    bdoHistoryCount,
-    lastBdoTop: contenders.slice(0, 20),
-    lastChampionsSummary: championsSummary,
-    leagueChampions,
-    leagueTablesByLeague,
-    players: playersMap
-  });
 };
 
 // ================= FEED Y MODAL FINAL =================
@@ -1778,7 +1797,7 @@ function renderActionPanel() {
         <h3 class="text-xl font-black text-slate-900">Has colgado las botas</h3>
         <p class="text-xs text-slate-500 leading-relaxed">Esperando a que el resto de jugadores de la sala terminen sus carreras para abrir el Salón de la Fama del grupo.</p>
         ${state.isHost && allReady ? `
-          <button onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-sm transition">
+          <button id="btn-play-season" onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-black py-3 rounded-xl text-sm transition">
             ▶ Avanzar año para los activos (${year})
           </button>
         ` : ''}
@@ -1909,14 +1928,14 @@ function renderActionPanel() {
         ⏳ Esperando decisión de: <strong>${namesWaiting}</strong>
       </div>
       ${state.isHost ? `
-        <button onclick="simulateSeasonOnline()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition">
+        <button id="btn-play-season" onclick="simulateSeasonOnline()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition">
           👑 Forzar inicio de temporada sin esperar
         </button>
       ` : ''}
     `;
   } else if (state.isHost) {
     controlBlock = `
-      <button onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black py-3.5 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
+      <button id="btn-play-season" onclick="simulateSeasonOnline()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-black py-3.5 px-4 rounded-xl text-sm transition shadow-sm flex items-center justify-center gap-2">
         <span>▶ Jugar Temporada ${year}</span>
       </button>
     `;
