@@ -1510,7 +1510,8 @@ window.simulateSeasonOnline = async function() {
     const bdoHistoryCount = { ...(room.bdoHistoryCount || {}) };
     if (contenders.length > 0) {
       const winner = contenders[0];
-      bdoHistoryCount[winner.name] = (bdoHistoryCount[winner.name] || 0) + 1;
+      const safeKey = winner.name.replace(/[.#$\/\[\]]/g, '_');
+      bdoHistoryCount[safeKey] = (bdoHistoryCount[safeKey] || 0) + 1;
       if (winner.isHuman && winner.uid && playersMap[winner.uid]) {
         playersMap[winner.uid].trophies.bdo = (playersMap[winner.uid].trophies.bdo || 0) + 1;
         playersMap[winner.uid].lastSeasonStats.wonBdo = true;
@@ -1758,6 +1759,7 @@ function renderPlayerCard() {
 
   const allHumanNames = Object.values(state.roomData.players || {}).map(x => x.name);
   const recList = Object.entries(state.roomData.bdoHistoryCount || {})
+    .map(([rawName, count]) => [rawName.replace(/_/g, '.'), count])
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6);
 
